@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import PropTypes from 'prop-types';
 import {
   BiSearch,
@@ -7,50 +7,17 @@ import {
   BiTv,
   BiBookmark
 } from 'react-icons/bi';
-import { FaPlay, FaSignOutAlt, FaUserCircle } from 'react-icons/fa';
 import { GENRES, SPECIAL_CATEGORIES } from './tmdb';
-import { onAuthStateChanged, signOut } from "firebase/auth";
-import { auth } from "../../firebase";
 
 const NAV_ITEMS = [
-  { id: 'search', icon: BiSearch, action: 'navigate', label: 'Search' },
   { id: 'home', icon: BiHomeAlt, action: 'navigate', label: 'Home' },
   { id: 'movies', icon: BiMoviePlay, action: 'navigate', label: 'Movies' },
   { id: 'series', icon: BiTv, action: 'navigate', label: 'TV Shows' },
   { id: 'watchlist', icon: BiBookmark, action: 'navigate', label: 'Watchlist' },
+  { id: 'search', icon: BiSearch, action: 'navigate', label: 'Search' },
 ];
 
-// Read cached auth flag from localStorage for instant render
-const getCachedUser = () => {
-  try { return JSON.parse(localStorage.getItem('pumpflix_user') || localStorage.getItem('weflix_user')) ?? null; } catch { return null; }
-};
-
-function Sidebar({ activePage, onNavigate, selectedGenreId, onGenreSelect, onOpenAuthModal }) {
-  const [user, setUser] = useState(getCachedUser);
-
-  useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
-      if (currentUser) {
-        const cached = { uid: currentUser.uid, displayName: currentUser.displayName, email: currentUser.email };
-        localStorage.setItem('pumpflix_user', JSON.stringify(cached));
-        localStorage.setItem('weflix_user', JSON.stringify(cached));
-      } else {
-        localStorage.removeItem('pumpflix_user');
-        localStorage.removeItem('weflix_user');
-      }
-      setUser(currentUser);
-    });
-    return () => unsubscribe();
-  }, []);
-
-  const handleLogout = async () => {
-    try {
-      await signOut(auth);
-    } catch (error) {
-      console.error('Logout error:', error);
-    }
-  };
-
+function Sidebar({ activePage, onNavigate, selectedGenreId, onGenreSelect }) {
   const ACTIVE_MAP = { search: 'search', movies: 'movies', series: 'series', watchlist: 'watchlist', home: 'home' };
   const activeId = ACTIVE_MAP[activePage] ?? 'home';
 
@@ -103,7 +70,7 @@ function Sidebar({ activePage, onNavigate, selectedGenreId, onGenreSelect, onOpe
 
       {/* Nav items */}
       <nav className={`flex flex-col gap-1 px-[10px] ${showCategories ? 'shrink-0 pb-3' : 'flex-1 pb-6'}`}>
-        {NAV_ITEMS.map(({ id, icon: Icon, action, label }) => {
+        {NAV_ITEMS.map(({ id, icon: Icon, label }) => {
           const isActive = activeId === id;
           return (
             <button
@@ -174,44 +141,8 @@ function Sidebar({ activePage, onNavigate, selectedGenreId, onGenreSelect, onOpe
         </>
       )}
 
-      {/* Bottom spacer */}
-      {!showCategories && <div className="h-6 shrink-0" />}
-
-      {/* User profile / Logout */}
-      <div className="mt-auto pt-4 pb-6 px-[10px] shrink-0 border-t border-white/5 relative z-10 bg-gray-900/95">
-        {user ? (
-          <button
-            onClick={handleLogout}
-            title="Log Out"
-            className="
-              relative flex items-center gap-4 px-4 py-3.5 rounded-2xl
-              w-full whitespace-nowrap
-              border-2 border-transparent text-gray-400 hover:text-[#55f992] hover:bg-[#55f992]/10 hover:border-[#55f992]/20 transition-colors duration-200 focus:outline-none group/user
-            "
-          >
-            <FaSignOutAlt className="text-[24px] shrink-0" />
-            <div className="flex flex-col text-left opacity-0 group-hover:opacity-100 transition-opacity duration-200 delay-75">
-              <span className="text-white line-clamp-1 text-[13px] font-bold">{user.displayName || user.email?.split('@')[0]}</span>
-              <span className="text-[#55f992] text-[10px] font-bold uppercase tracking-wider">Log Out</span>
-            </div>
-          </button>
-        ) : (
-          <button
-            onClick={onOpenAuthModal}
-            title="Log In"
-            className="
-              relative flex items-center gap-4 px-4 py-3.5 rounded-2xl
-              w-full text-[14px] font-medium whitespace-nowrap
-              border-2 border-transparent text-gray-400 hover:text-[#55f992] hover:bg-[#55f992]/10 hover:border-[#55f992]/20 transition-colors duration-200 focus:outline-none
-            "
-          >
-            <FaUserCircle className="text-[24px] shrink-0" />
-            <span className="opacity-0 group-hover:opacity-100 transition-opacity duration-200 delay-75 w-24 overflow-hidden">
-              Sign In
-            </span>
-          </button>
-        )}
-      </div>
+      {/* Bottom padding */}
+      <div className="h-6 shrink-0" />
     </aside>
   );
 }
@@ -221,7 +152,6 @@ Sidebar.propTypes = {
   onNavigate: PropTypes.func.isRequired,
   selectedGenreId: PropTypes.number,
   onGenreSelect: PropTypes.func,
-  onOpenAuthModal: PropTypes.func
 };
 
 export default React.memo(Sidebar);

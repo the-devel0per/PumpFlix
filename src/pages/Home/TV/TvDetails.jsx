@@ -19,7 +19,6 @@ import VideoPlayer from "./VideoPlayer";
 import SEO from "../SEO";
 import ContentCard from "../ContentCard";
 import CastRow from "../reused/CastRow";
-import AuthModal from "../../../components/AuthModal";
 import { useWatchlist } from "../../../context/WatchlistContext";
 
 const MemoizedVideoPlayer = memo(VideoPlayer);
@@ -62,8 +61,7 @@ const TvDetails = ({ tvId: tvIdProp }) => {
   const [isDraggingSeasons, setIsDraggingSeasons] = useState(false);
   const [isDraggingRelated, setIsDraggingRelated] = useState(false);
   const [related, setRelated] = useState([]);
-  const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
-  const { user, watchlistIds, toggleWatchlist: ctxToggleWatchlist } = useWatchlist();
+  const { watchlistIds, toggleWatchlist: ctxToggleWatchlist } = useWatchlist();
   const inWatchlist = tv?.id ? watchlistIds.has(String(tv.id)) : false;
   const numericTvId = Number(tvId);
 
@@ -101,7 +99,6 @@ const TvDetails = ({ tvId: tvIdProp }) => {
     setIsDraggingEpisodes(false);
     setIsDraggingSeasons(false);
     setIsDraggingRelated(false);
-    setIsAuthModalOpen(false);
     suppressClickRef.current = false;
     suppressSeasonClickRef.current = false;
     suppressRelatedClickRef.current = false;
@@ -187,17 +184,14 @@ const TvDetails = ({ tvId: tvIdProp }) => {
 
   const toggleWatchlist = () => {
     if (!tv?.id) return;
-    ctxToggleWatchlist(
-      {
-        mediaId: tv.id,
-        type: 'tv',
-        title: tv.name,
-        poster_path: tv.poster_path,
-        vote_average: tv.vote_average,
-        release_date: tv.first_air_date,
-      },
-      () => setIsAuthModalOpen(true)
-    );
+    ctxToggleWatchlist({
+      mediaId: tv.id,
+      type: 'tv',
+      title: tv.name,
+      poster_path: tv.poster_path,
+      vote_average: tv.vote_average,
+      release_date: tv.first_air_date,
+    });
   };
 
   useEffect(() => {
@@ -245,8 +239,8 @@ const TvDetails = ({ tvId: tvIdProp }) => {
 
   // Save to "Continue Watching" tracking
   useEffect(() => {
-    if (!tv || playingSeason === null || playingEpisode === null || !user?.uid) return;
-    saveToContinueWatching(user.uid, {
+    if (!tv || playingSeason === null || playingEpisode === null) return;
+    saveToContinueWatching(null, {
       id: tv.id,
       mediaType: 'tv',
       title: `${tv.name} - S${playingSeason}E${playingEpisode}`,
@@ -256,7 +250,7 @@ const TvDetails = ({ tvId: tvIdProp }) => {
       season: playingSeason,
       episode: playingEpisode,
     });
-  }, [tv, playingSeason, playingEpisode, user]);
+  }, [tv, playingSeason, playingEpisode]);
 
   useEffect(() => {
     if (activeEpisodeRef.current && episodeListRef.current && viewingSeason === playingSeason) {
@@ -892,9 +886,6 @@ const TvDetails = ({ tvId: tvIdProp }) => {
           </div>
         </div>
       </footer>
-      
-      {/* Auth Modal Form */}
-      <AuthModal isOpen={isAuthModalOpen} onClose={() => setIsAuthModalOpen(false)} />
     </div>
   );
 };

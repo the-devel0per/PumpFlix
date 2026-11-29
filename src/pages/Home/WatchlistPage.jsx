@@ -13,7 +13,7 @@ const IMAGE_BASE_URL = 'https://image.tmdb.org/t/p/w500';
 
 function WatchlistPage() {
   const navigate = useNavigate();
-  const { user, watchlistItems: items, ready } = useWatchlist();
+  const { watchlistItems: items, ready } = useWatchlist();
   const loading = !ready;
 
   return (
@@ -39,46 +39,15 @@ function WatchlistPage() {
         <h1 className="text-3xl font-bold tracking-tight">My Watchlist</h1>
       </div>
 
-      {/* Not logged in */}
-      {!loading && !user && (
-        <div className="flex items-center justify-center min-h-[60vh]">
-          <motion.div
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
-            className="max-w-md w-full mx-auto px-6 text-center"
-          >
-            <div className="flex justify-center mb-8">
-              <div className="relative">
-                <div className="w-16 h-16 rounded-2xl bg-[#55f992]/10 border border-[#55f992]/20 flex items-center justify-center">
-                  <FaBookmark className="text-[#55f992] text-xl" />
-                </div>
-                <span className="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-[#55f992] border-2 border-black" />
-              </div>
-            </div>
-            <h2 className="text-xl font-bold text-white mb-3 tracking-tight">Sign in to use Watchlist</h2>
-            <p className="text-gray-500 text-sm leading-relaxed mb-8">
-              Keep track of everything you want to watch. Your list saves across all your devices.
-            </p>
-            <button
-              onClick={() => document.querySelector('[title="Log In"]')?.click()}
-              className="inline-flex items-center gap-2 bg-[#55f992] hover:bg-[#43e680] text-black font-bold px-6 py-2.5 rounded-lg text-sm transition-colors shadow-lg shadow-[#55f992]/25"
-            >
-              Sign in
-            </button>
-          </motion.div>
-        </div>
-      )}
-
       {/* Loading */}
-      {user && loading && (
+      {loading && (
         <div className="flex justify-center items-center min-h-[60vh]">
           <div className="w-8 h-8 border-2 border-white/20 border-t-[#55f992] rounded-full animate-spin" />
         </div>
       )}
 
       {/* Empty watchlist */}
-      {user && !loading && items.length === 0 && (
+      {!loading && items.length === 0 && (
         <div className="flex items-center justify-center min-h-[60vh]">
           <motion.div
             initial={{ opacity: 0, y: 12 }}
@@ -127,7 +96,7 @@ function WatchlistPage() {
         </div>
       )}
 
-      {user && items.length > 0 && (
+      {!loading && items.length > 0 && (
         <motion.div layout className={GRID_CLASSES}>
           <AnimatePresence mode="popLayout">
             {items.map((item, index) => (

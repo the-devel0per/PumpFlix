@@ -1,4 +1,4 @@
-import { BrowserRouter as Router, Route, Routes } from 'react-router-dom';
+import { BrowserRouter as Router, Route, Routes, Navigate } from 'react-router-dom';
 import { Analytics } from '@vercel/analytics/react';
 import { SpeedInsights } from '@vercel/speed-insights/react';
 import ParentComponent from './pages/Home/ParentComponent';
@@ -9,10 +9,7 @@ import SearchPage from './pages/Home/SearchPage';
 import MovieDetails from './pages/Home/Movie/MovieDetails';
 import TvDetails from './pages/Home/TV/TvDetails';
 import WatchlistPage from './pages/Home/WatchlistPage';
-import ResetPasswordPage from './pages/Home/ResetPasswordPage';
-import EmailVerificationPage from './pages/Home/EmailVerificationPage';
 import PersonPage from './pages/Home/Person/PersonPage';
-import AuthActionPage from './pages/Home/AuthActionPage';
 
 function App() {
   return (
@@ -31,12 +28,10 @@ function App() {
           <Route path="/search" element={<SearchPage />} />
           <Route path="/person/:id/:slug" element={<PersonPage />} />
           <Route path="/watchlist" element={<WatchlistPage />} />
-          <Route path="/reset-password" element={<ResetPasswordPage />} />
-          <Route path="/verify-email" element={<EmailVerificationPage />} />
-          <Route path="/auth-action" element={<AuthActionPage />} />
           {/* Legacy detail URLs (auto-canonicalized in page components) */}
           <Route path="/movie/:slug" element={<MovieDetails />} />
           <Route path="/tv/:slug" element={<TvDetails />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
       </Routes>
       <Analytics />

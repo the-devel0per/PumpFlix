@@ -1,15 +1,27 @@
-import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
-import { onAuthStateChanged } from 'firebase/auth';
-import { collection, onSnapshot, doc, setDoc, deleteDoc } from 'firebase/firestore';
-import { auth, db } from '../firebase';
+import React, { createContext, useContext, useState, useCallback, useEffect } from 'react';
 
-const STORAGE_KEY = (uid) => `pf_watchlist_${uid}`;
-const LEGACY_STORAGE_KEY = (uid) => `wf_watchlist_${uid}`;
+const STORAGE_KEY = 'pumpflix_watchlist';
+const LEGACY_KEYS = ['pf_watchlist_guest', 'wf_watchlist_guest', 'pumpflix_watchlist'];
 
-const getStoredWatchlist = (uid) => {
+const getStoredWatchlist = () => {
   try {
-    const val = localStorage.getItem(STORAGE_KEY(uid)) || localStorage.getItem(LEGACY_STORAGE_KEY(uid));
-    return val ? JSON.parse(val) : null;
+    const val = localStorage.getItem(STORAGE_KEY);
+    if (val) return JSON.parse(val);
+
+    for (const k of LEGACY_KEYS) {
+      const leg = localStorage.getItem(k);
+      if (leg) return JSON.parse(leg);
+    }
+
+    // Check for any prior user-keyed watchlist
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (key && (key.startsWith('pf_watchlist_') || key.startsWith('wf_watchlist_'))) {
+        const itemVal = localStorage.getItem(key);
+        if (itemVal) return JSON.parse(itemVal);
+      }
+    }
+    return null;
   } catch {
     return null;
   }
@@ -17,106 +29,88 @@ const getStoredWatchlist = (uid) => {
 
 const WatchlistContext = createContext(null);
 
-// Read cached auth user written by Sidebar (same key)
-const getCachedAuthUser = () => {
-  try { return JSON.parse(localStorage.getItem('pumpflix_user') || localStorage.getItem('weflix_user')) ?? null; } catch { return null; }
-};
-
 export function WatchlistProvider({ children }) {
-  // Seed user from localStorage so we can load watchlist cache before Firebase resolves
-  const [user, setUser] = useState(getCachedAuthUser);
   const [watchlistIds, setWatchlistIds] = useState(() => {
-    const cached = getCachedAuthUser();
-    if (!cached) return new Set();
-    const stored = getStoredWatchlist(cached.uid);
-    if (stored) return new Set(stored.ids || []);
-    return new Set();
-  });
-  const [watchlistItems, setWatchlistItems] = useState(() => {
-    const cached = getCachedAuthUser();
-    if (!cached) return [];
-    const stored = getStoredWatchlist(cached.uid);
-    if (stored) return stored.items || [];
-    return [];
-  });
-  // If we already have a cached user+items, start as ready
-  const [ready, setReady] = useState(() => {
-    const cached = getCachedAuthUser();
-    if (!cached) return false;
-    return !!getStoredWatchlist(cached.uid);
+    const stored = getStoredWatchlist();
+    return stored?.ids ? new Set(stored.ids.map(String)) : new Set();
   });
 
-  // Track auth state
-  useEffect(() => {
-    const unsub = onAuthStateChanged(auth, (u) => {
-      setUser(u);
-      if (!u) {
-        setWatchlistIds(new Set());
-        setWatchlistItems([]);
-        setReady(true);
-        return;
+  const [watchlistItems, setWatchlistItems] = useState(() => {
+    const stored = getStoredWatchlist();
+    return stored?.items || [];
+  });
+
+  const saveToStorage = (ids, items) => {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ ids: [...ids], items }));
+      window.dispatchEvent(new Event('pumpflix_wl_update'));
+    } catch (e) {
+      console.error('Watchlist storage error', e);
+    }
+  };
+
+  const toggleWatchlist = useCallback((item) => {
+    if (!item) return;
+    const id = String(item.mediaId || item.id);
+
+    setWatchlistIds(prevIds => {
+      const nextIds = new Set(prevIds);
+      const isRemoving = nextIds.has(id);
+
+      if (isRemoving) {
+        nextIds.delete(id);
+      } else {
+        nextIds.add(id);
       }
 
-      // ── Load from localStorage cache immediately so buttons show right away ──
-      try {
-        const cached = localStorage.getItem(STORAGE_KEY(u.uid));
-        if (cached) {
-          const { ids, items } = JSON.parse(cached);
-          setWatchlistIds(new Set(ids));
-          setWatchlistItems(items || []);
-          setReady(true); // already ready from cache
+      setWatchlistItems(prevItems => {
+        let nextItems;
+        if (isRemoving) {
+          nextItems = prevItems.filter(i => String(i.mediaId || i.id) !== id);
+        } else {
+          const newItem = {
+            id,
+            mediaId: id,
+            ...item,
+            addedAt: new Date().toISOString(),
+          };
+          nextItems = [newItem, ...prevItems];
         }
-      } catch { /* ignore malformed cache */ }
+        saveToStorage(nextIds, nextItems);
+        return nextItems;
+      });
+
+      return nextIds;
     });
-    return () => unsub();
   }, []);
 
-  // Subscribe to Firestore — confirms / corrects the localStorage cache
+  // Listen to cross-tab or external changes
   useEffect(() => {
-    if (!user) return;
-
-    const ref = collection(db, 'users', user.uid, 'watchlist');
-    const unsub = onSnapshot(ref, (snapshot) => {
-      const ids = new Set();
-      const items = [];
-      snapshot.forEach((d) => {
-        ids.add(String(d.data().mediaId));
-        items.push({ id: d.id, ...d.data() });
-      });
-
-      const sorted = items.sort((a, b) => (b.addedAt || '').localeCompare(a.addedAt || ''));
-      setWatchlistIds(ids);
-      setWatchlistItems(sorted);
-      setReady(true);
-
-      // Persist to localStorage so next refresh is instant
-      try {
-        localStorage.setItem(STORAGE_KEY(user.uid), JSON.stringify({ ids: [...ids], items: sorted }));
-      } catch { /* quota exceeded — ignore */ }
-    });
-
-    return () => unsub();
-  }, [user]);
-
-  const toggleWatchlist = useCallback(async (item, onNeedAuth) => {
-    if (!user) {
-      onNeedAuth?.();
-      return;
-    }
-    const id = String(item.mediaId);
-    const ref = doc(db, 'users', user.uid, 'watchlist', id);
-    if (watchlistIds.has(id)) {
-      await deleteDoc(ref);
-    } else {
-      await setDoc(ref, {
-        ...item,
-        addedAt: new Date().toISOString(),
-      });
-    }
-  }, [user, watchlistIds]);
+    const handleSync = () => {
+      const stored = getStoredWatchlist();
+      if (stored) {
+        setWatchlistIds(new Set(stored.ids ? stored.ids.map(String) : []));
+        setWatchlistItems(stored.items || []);
+      }
+    };
+    window.addEventListener('storage', handleSync);
+    window.addEventListener('pumpflix_wl_update', handleSync);
+    return () => {
+      window.removeEventListener('storage', handleSync);
+      window.removeEventListener('pumpflix_wl_update', handleSync);
+    };
+  }, []);
 
   return (
-    <WatchlistContext.Provider value={{ watchlistIds, watchlistItems, toggleWatchlist, ready, user }}>
+    <WatchlistContext.Provider
+      value={{
+        watchlistIds,
+        watchlistItems,
+        toggleWatchlist,
+        ready: true,
+        user: null,
+      }}
+    >
       {children}
     </WatchlistContext.Provider>
   );

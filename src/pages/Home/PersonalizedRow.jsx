@@ -1,16 +1,12 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { BiChevronLeft, BiChevronRight } from 'react-icons/bi';
-import { FiArrowRight } from 'react-icons/fi';
 import { HiSparkles } from 'react-icons/hi';
-import { collection, query, orderBy, limit, getDocs } from 'firebase/firestore';
-import { onAuthStateChanged } from 'firebase/auth';
-import { auth, db } from '../../firebase';
 import ContentCard from './ContentCard';
 import { useWatchlist } from '../../context/WatchlistContext';
+import { getContinueWatchingItems } from '../../utils/continueWatching';
 
 const API_KEY = import.meta.env.VITE_TMDB_API;
 const BASE_URL = import.meta.env.VITE_BASE_URL;
-const POSTER = 'https://image.tmdb.org/t/p/w500';
 
 /**
  * Fetches TMDB recommendations for a given seed item.
@@ -37,25 +33,16 @@ async function fetchRecsForItem(mediaType, mediaId, count = 8) {
  * Picks up to `seedCount` seed items from CW + Watchlist, merges,
  * fetches recommendations, deduplicates.
  */
-async function buildPersonalisedFeed(userId, watchlistItems, seedCount = 4) {
-  // 1. Get the most recently watched items
-  let cwItems = [];
-  try {
-    const q = query(
-      collection(db, 'users', userId, 'continue_watching'),
-      orderBy('updatedAt', 'desc'),
-      limit(seedCount)
-    );
-    const snap = await getDocs(q);
-    snap.forEach(d => cwItems.push(d.data()));
-  } catch { /* ignore */ }
+async function buildPersonalisedFeed(watchlistItems, seedCount = 4) {
+  // 1. Get the most recently watched items locally
+  const cwItems = getContinueWatchingItems().slice(0, seedCount);
 
   // 2. Pad with watchlist items if we don't have enough CW seeds
   const seeds = [...cwItems];
   for (const wl of (watchlistItems ?? [])) {
     if (seeds.length >= seedCount) break;
-    if (!seeds.find(s => s.id === wl.mediaId)) {
-      seeds.push({ id: wl.mediaId, mediaType: wl.type ?? 'movie', title: wl.title });
+    if (!seeds.find(s => s.id === (wl.mediaId || wl.id))) {
+      seeds.push({ id: wl.mediaId || wl.id, mediaType: wl.type || wl.mediaType || 'movie', title: wl.title });
     }
   }
 
@@ -69,7 +56,7 @@ async function buildPersonalisedFeed(userId, watchlistItems, seedCount = 4) {
 
   // 3. Fetch recs in parallel
   const recArrays = await Promise.all(
-    seeds.map(s => fetchRecsForItem(s.mediaType ?? 'movie', s.id, 8))
+    seeds.map(s => fetchRecsForItem(s.mediaType || 'movie', s.id, 8))
   );
 
   // 4. Deduplicate by id
@@ -83,7 +70,6 @@ async function buildPersonalisedFeed(userId, watchlistItems, seedCount = 4) {
     }
   }
 
-  // 5. Shuffle slightly for variety (interleave)
   return { items: merged.slice(0, 40), seedTitles };
 }
 
@@ -91,7 +77,6 @@ export default function PersonalizedRow({ onSelect }) {
   const [items, setItems] = useState([]);
   const [seedTitles, setSeedTitles] = useState([]);
   const [loading, setLoading] = useState(false);
-  const [user, setUser] = useState(null);
   const { watchlistItems } = useWatchlist();
 
   const rowRef = useRef(null);
@@ -99,29 +84,24 @@ export default function PersonalizedRow({ onSelect }) {
   const suppressClickRef = useRef(false);
   const [isDragging, setIsDragging] = useState(false);
 
-  // Track auth
+  // Fetch personalised feed when watchlist or continue watching changes
   useEffect(() => {
-    return onAuthStateChanged(auth, setUser);
-  }, []);
-
-  // Fetch personalised feed when user / watchlist changes
-  useEffect(() => {
-    if (!user) { setItems([]); return; }
-
     let cancelled = false;
     setLoading(true);
 
-    buildPersonalisedFeed(user.uid, watchlistItems).then(({ items: feed, seedTitles: titles }) => {
-      if (cancelled) return;
-      setItems(feed);
-      setSeedTitles(titles);
-      setLoading(false);
-    }).catch(() => {
-      if (!cancelled) setLoading(false);
-    });
+    buildPersonalisedFeed(watchlistItems)
+      .then(({ items: feed, seedTitles: titles }) => {
+        if (cancelled) return;
+        setItems(feed);
+        setSeedTitles(titles);
+        setLoading(false);
+      })
+      .catch(() => {
+        if (!cancelled) setLoading(false);
+      });
 
     return () => { cancelled = true; };
-  }, [user, watchlistItems]);
+  }, [watchlistItems]);
 
   // ── Drag-to-scroll ────────────────────────────────────────────────────────
   const scroll = dir => {
@@ -159,41 +139,30 @@ export default function PersonalizedRow({ onSelect }) {
     return () => window.removeEventListener('mouseup', endRowDrag);
   }, [endRowDrag]);
 
-  // Loading skeleton
   if (loading) {
     return (
-      <section className="mb-12">
+      <section className="mb-10">
         <div className="flex items-center gap-3 px-4 sm:px-6 mb-5">
+          <div className="w-8 h-8 rounded-lg bg-white/[0.06] animate-pulse" />
           <div className="w-40 h-5 rounded-md bg-white/[0.06] animate-pulse" />
         </div>
         <div className="flex gap-3 px-4 sm:px-6">
           {Array.from({ length: 7 }).map((_, i) => (
-            <div key={i} className="shrink-0 w-[155px] h-[235px] rounded-xl bg-white/[0.05] animate-pulse" />
+            <div key={i} className="shrink-0 w-[155px] md:w-[175px] h-[235px] md:h-[265px] rounded-xl bg-white/[0.05] animate-pulse" />
           ))}
         </div>
       </section>
     );
   }
 
-  // Don't render if not logged in or no recommendations
-  if (!user || items.length === 0) return null;
+  if (!items.length) return null;
 
-  // Pick one seed title for the subtitle
-  // Pick up to two seed titles for the subtitle and format them
-  const subtitleNodes = seedTitles.length > 0 ? (
-    <>
-      Based on{' '}
-      {seedTitles.slice(0, 2).map((t, i) => (
-        <span key={i}>
-          {i > 0 ? ', ' : ''}
-          <span className="text-gray-300 font-medium">{t}</span>
-        </span>
-      ))}
-      {seedTitles.length > 2 && <span className="text-gray-500"> & more</span>}
-    </>
-  ) : (
-    'Based on your watch history'
-  );
+  const subtitleNodes = seedTitles.slice(0, 3).map((title, idx, arr) => (
+    <span key={title}>
+      <span className="text-gray-300 font-semibold">{title}</span>
+      {idx < arr.length - 1 && <span className="text-gray-500">, </span>}
+    </span>
+  ));
 
   return (
     <section className="mb-12 group/row" style={{ overflow: 'visible' }}>
@@ -240,15 +209,15 @@ export default function PersonalizedRow({ onSelect }) {
           <div key={`${item.media_type}-${item.id}`} className="shrink-0" style={{ width: 160 }}>
             <ContentCard
               title={item.title || item.name}
-              poster={item.poster_path ? `${POSTER}${item.poster_path}` : null}
+              poster={item.poster_path ? `https://image.tmdb.org/t/p/w500${item.poster_path}` : '/placeholder.svg'}
               rating={item.vote_average}
-              releaseDate={(item.release_date || item.first_air_date || '').slice(0, 4)}
+              releaseDate={item.release_date || item.first_air_date}
               onClick={() => {
                 if (suppressClickRef.current) return;
-                onSelect(item, item.media_type ?? 'movie');
+                onSelect(item.id, item.media_type, item.title || item.name);
               }}
               mediaId={item.id}
-              mediaType={item.media_type ?? 'movie'}
+              mediaType={item.media_type}
               posterPath={item.poster_path}
               voteAverage={item.vote_average}
             />

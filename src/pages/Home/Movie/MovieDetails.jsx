@@ -11,7 +11,6 @@ import VideoPlayer from "./VideoPlayer";
 import SEO from "../SEO";
 import ContentCard from "../ContentCard";
 import CastRow from "../reused/CastRow";
-import AuthModal from "../../../components/AuthModal";
 import { useWatchlist } from "../../../context/WatchlistContext";
 
 const MemoizedVideoPlayer = memo(VideoPlayer);
@@ -31,8 +30,7 @@ const MovieDetails = ({ movieId: movieIdProp }) => {
   const [showOverview, setShowOverview] = useState(false);
   const [related,      setRelated]      = useState([]);
   const [isDraggingRelated, setIsDraggingRelated] = useState(false);
-  const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
-  const { user, watchlistIds, toggleWatchlist: ctxToggleWatchlist } = useWatchlist();
+  const { watchlistIds, toggleWatchlist: ctxToggleWatchlist } = useWatchlist();
   const inWatchlist = movie?.id ? watchlistIds.has(String(movie.id)) : false;
 
   const relatedListRef = useRef(null);
@@ -47,7 +45,6 @@ const MovieDetails = ({ movieId: movieIdProp }) => {
     setRelated([]);
     setShowOverview(false);
     setIsDraggingRelated(false);
-    setIsAuthModalOpen(false);
     suppressRelatedClickRef.current = false;
   }, [movieId]);
 
@@ -86,8 +83,8 @@ const MovieDetails = ({ movieId: movieIdProp }) => {
 
   // Save to "Continue Watching" tracking
   useEffect(() => {
-    if (!movie || !user?.uid) return;
-    saveToContinueWatching(user.uid, {
+    if (!movie) return;
+    saveToContinueWatching(null, {
       id: movie.id,
       mediaType: 'movie',
       title: movie.title,
@@ -95,7 +92,7 @@ const MovieDetails = ({ movieId: movieIdProp }) => {
       vote_average: movie.vote_average,
       release_date: movie.release_date,
     });
-  }, [movie, user]);
+  }, [movie]);
 
   useEffect(() => {
     if (!movie?.id) return;
@@ -109,17 +106,14 @@ const MovieDetails = ({ movieId: movieIdProp }) => {
 
   const toggleWatchlist = () => {
     if (!movie?.id) return;
-    ctxToggleWatchlist(
-      {
-        mediaId: movie.id,
-        type: 'movie',
-        title: movie.title,
-        poster_path: movie.poster_path,
-        vote_average: movie.vote_average,
-        release_date: movie.release_date,
-      },
-      () => setIsAuthModalOpen(true)
-    );
+    ctxToggleWatchlist({
+      mediaId: movie.id,
+      type: 'movie',
+      title: movie.title,
+      poster_path: movie.poster_path,
+      vote_average: movie.vote_average,
+      release_date: movie.release_date,
+    });
   };
 
   const handleRelatedSelect = useCallback((item) => {
@@ -439,9 +433,6 @@ const MovieDetails = ({ movieId: movieIdProp }) => {
           </div>
         </div>
       </footer>
-      
-      {/* Auth Modal Form */}
-      <AuthModal isOpen={isAuthModalOpen} onClose={() => setIsAuthModalOpen(false)} />
     </div>
   );
 };

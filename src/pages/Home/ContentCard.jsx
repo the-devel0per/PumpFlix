@@ -17,28 +17,19 @@ const ContentCard = memo(({
   mediaType, // 'movie' | 'tv'
   posterPath,
   voteAverage,
-  onNeedAuth,
   isWatchlistPage = false,
 }) => {
   const [imageLoaded, setImageLoaded] = useState(false);
   const [imageError, setImageError] = useState(false);
   const [wlLoading, setWlLoading] = useState(false);
 
-  const { watchlistIds, toggleWatchlist, ready, user } = useWatchlist();
+  const { watchlistIds, toggleWatchlist, ready } = useWatchlist();
 
   // Instantly read from shared in-memory Set — no async, no flash
   const inWatchlist = ready && !!mediaId && watchlistIds.has(String(mediaId));
 
   const handleWatchlist = useCallback(async (e) => {
     e.stopPropagation();
-    if (!user) {
-      if (onNeedAuth) {
-        onNeedAuth();
-      } else {
-        window.dispatchEvent(new Event('openAuthModal'));
-      }
-      return;
-    }
     if (!mediaId) return;
     setWlLoading(true);
     try {
@@ -49,11 +40,11 @@ const ContentCard = memo(({
         poster_path: posterPath || null,
         vote_average: voteAverage || rating || 0,
         release_date: releaseDate || null,
-      }, onNeedAuth);
+      });
     } finally {
       setWlLoading(false);
     }
-  }, [user, mediaId, mediaType, title, posterPath, voteAverage, rating, releaseDate, onNeedAuth, toggleWatchlist]);
+  }, [mediaId, mediaType, title, posterPath, voteAverage, rating, releaseDate, toggleWatchlist]);
 
   const handleKeyPress = useCallback((e) => {
     if (e.key === 'Enter' || e.key === ' ') {

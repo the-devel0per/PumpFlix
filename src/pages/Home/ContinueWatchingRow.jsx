@@ -1,57 +1,27 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { BiChevronLeft, BiChevronRight, BiTime } from 'react-icons/bi';
-import { collection, query, orderBy, limit, onSnapshot } from 'firebase/firestore';
-import { onAuthStateChanged } from 'firebase/auth';
-import { auth, db } from '../../firebase';
+import { getContinueWatchingItems } from '../../utils/continueWatching';
 import ContentCard from './ContentCard';
 
-const POSTER = 'https://image.tmdb.org/t/p/w500';
-
 export default function ContinueWatchingRow({ onSelect, accent }) {
-  const [items, setItems] = useState(() => {
-    try {
-      return JSON.parse(localStorage.getItem('wf_cw_cache_items') || '[]');
-    } catch {
-      return [];
-    }
-  });
-  const [user, setUser] = useState(null);
+  const [items, setItems] = useState(getContinueWatchingItems);
   const rowRef = useRef(null);
   const dragStateRef = useRef({ active: false, startX: 0, startScrollLeft: 0, moved: false });
   const suppressClickRef = useRef(false);
   const [isDragging, setIsDragging] = useState(false);
 
-  // Track auth
+  // Sync from localStorage
   useEffect(() => {
-    return onAuthStateChanged(auth, (u) => {
-      setUser(u);
-      if (!u) {
-        setItems([]);
-        localStorage.removeItem('wf_cw_cache_items');
-      }
-    });
+    const handleSync = () => {
+      setItems(getContinueWatchingItems());
+    };
+    window.addEventListener('pumpflix_cw_update', handleSync);
+    window.addEventListener('storage', handleSync);
+    return () => {
+      window.removeEventListener('pumpflix_cw_update', handleSync);
+      window.removeEventListener('storage', handleSync);
+    };
   }, []);
-
-  // Sync from Firestore
-  useEffect(() => {
-    if (!user) return;
-    const q = query(
-      collection(db, 'users', user.uid, 'continue_watching'),
-      orderBy('updatedAt', 'desc'),
-      limit(20)
-    );
-    const unsub = onSnapshot(q, (snapshot) => {
-      const data = [];
-      snapshot.forEach(doc => data.push(doc.data()));
-      setItems(data);
-      try {
-        localStorage.setItem('wf_cw_cache_items', JSON.stringify(data));
-      } catch (e) {
-        // limit reached
-      }
-    });
-    return unsub;
-  }, [user]);
 
   const scroll = (dir) => {
     const el = rowRef.current;
@@ -141,32 +111,27 @@ export default function ContinueWatchingRow({ onSelect, accent }) {
         className={`flex gap-3 overflow-x-auto hide-scrollbar px-4 sm:px-6 select-none ${isDragging ? 'cursor-grabbing' : 'cursor-grab'}`}
         style={{ paddingTop: 24, paddingBottom: 24, marginTop: -16, marginBottom: -16 }}
       >
-        {items.map((item) => {
-          const releaseDate = item.release_date || '';
-          const isTv = item.mediaType === 'tv';
-          return (
-            <div
-              key={item.id}
-              className="shrink-0 relative"
-              style={{ width: 160 }}
-            >
-              <ContentCard
-                title={item.title}
-                poster={item.poster_path ? `${POSTER}${item.poster_path}` : null}
-                rating={item.vote_average}
-                releaseDate={releaseDate.slice(0, 4)}
-                onClick={() => {
-                  if (suppressClickRef.current) return;
-                  onSelect(item, item.mediaType);
-                }}
-                mediaId={item.id}
-                mediaType={item.mediaType}
-                posterPath={item.poster_path}
-                voteAverage={item.vote_average}
-              />
-            </div>
-          );
-        })}
+        {items.map((item) => (
+          <div key={`${item.mediaType}-${item.id}`} className="shrink-0" style={{ width: 160 }}>
+            <ContentCard
+              title={item.title}
+              poster={item.poster_path ? `https://image.tmdb.org/t/p/w500${item.poster_path}` : '/placeholder.svg'}
+              rating={item.vote_average}
+              releaseDate={item.release_date}
+              onClick={() => {
+                if (suppressClickRef.current) return;
+                onSelect(item.id, item.mediaType, item.title, {
+                  season: item.season,
+                  episode: item.episode,
+                });
+              }}
+              mediaId={item.id}
+              mediaType={item.mediaType}
+              posterPath={item.poster_path}
+              voteAverage={item.vote_average}
+            />
+          </div>
+        ))}
       </div>
     </section>
   );
