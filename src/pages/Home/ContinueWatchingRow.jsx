@@ -120,10 +120,7 @@ export default function ContinueWatchingRow({ onSelect, accent }) {
               releaseDate={item.release_date}
               onClick={() => {
                 if (suppressClickRef.current) return;
-                onSelect(item.id, item.mediaType, item.title, {
-                  season: item.season,
-                  episode: item.episode,
-                });
+                onSelect(item, item.mediaType);
               }}
               mediaId={item.id}
               mediaType={item.mediaType}

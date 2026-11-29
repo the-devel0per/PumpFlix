@@ -98,12 +98,12 @@ function Sidebar({ activePage, onNavigate, selectedGenreId, onGenreSelect }) {
 
       {/* Categories section — only on movies / series */}
       {showCategories && (
-        <>
+        <div className="flex-1 flex flex-col min-h-0 opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none group-hover:pointer-events-auto">
           <div className="mx-[18px] h-px bg-gradient-to-r from-transparent via-white/10 to-transparent shrink-0" />
           <div className="flex-1 flex flex-col min-h-0 pt-4 pb-4">
             {/* Section label */}
             <div className="px-[18px] mb-2 shrink-0">
-              <span className="opacity-0 group-hover:opacity-100 transition-opacity duration-200 delay-75 text-[11px] font-bold tracking-[0.22em] uppercase text-gray-500 whitespace-nowrap">
+              <span className="text-[11px] font-bold tracking-[0.22em] uppercase text-gray-500 whitespace-nowrap">
                 Genres
               </span>
             </div>
@@ -130,7 +130,7 @@ function Sidebar({ activePage, onNavigate, selectedGenreId, onGenreSelect }) {
                       w-2 h-2 rounded-full shrink-0 transition-all duration-200
                       ${isActiveGenre ? 'bg-[#55f992]' : 'bg-gray-700'}
                     `} />
-                    <span className="opacity-0 group-hover:opacity-100 transition-opacity duration-200 delay-75">
+                    <span>
                       {genre.name}
                     </span>
                   </button>
@@ -138,7 +138,7 @@ function Sidebar({ activePage, onNavigate, selectedGenreId, onGenreSelect }) {
               })}
             </div>
           </div>
-        </>
+        </div>
       )}
 
       {/* Bottom padding */}

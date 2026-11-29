@@ -214,7 +214,7 @@ export default function PersonalizedRow({ onSelect }) {
               releaseDate={item.release_date || item.first_air_date}
               onClick={() => {
                 if (suppressClickRef.current) return;
-                onSelect(item.id, item.media_type, item.title || item.name);
+                onSelect(item, item.media_type);
               }}
               mediaId={item.id}
               mediaType={item.media_type}

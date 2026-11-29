@@ -20,7 +20,7 @@ export default function HomePage() {
   const location = useLocation();
 
   const handleSelect = (item, type) => {
-    const mediaType = item.media_type ?? type;
+    const mediaType = item.media_type ?? item.mediaType ?? type;
     const pathname = toDetailPath(mediaType === 'tv' ? 'tv' : 'movie', item.id, item.title || item.name);
     
     let search = '';
