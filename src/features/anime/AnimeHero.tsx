@@ -17,7 +17,7 @@ export default function AnimeHero({ items, onPlay, onOpenDetails }: AnimeHeroPro
   const slides = useMemo(() => items.slice(0, 8), [items]);
   const [activeIndex, setActiveIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
-  const { isInWatchlist, toggleWatchlist } = useWatchlist();
+  const { watchlistIds, toggleWatchlist } = useWatchlist();
 
   useEffect(() => {
     if (slides.length <= 1 || isPaused) return;
@@ -43,7 +43,7 @@ export default function AnimeHero({ items, onPlay, onOpenDetails }: AnimeHeroPro
     })
     .filter((entry) => Boolean(entry.item) && entry.index !== activeIndex);
 
-  const inWatchlist = isInWatchlist(`anime_${current.id}`) || isInWatchlist(current.id);
+  const inWatchlist = watchlistIds.has(`anime_${current.id}`) || watchlistIds.has(String(current.id));
 
   const handleToggleWatchlist = () => {
     toggleWatchlist({

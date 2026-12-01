@@ -31,7 +31,7 @@ export default function AnimeDetailsModal({
 }: AnimeDetailsModalProps) {
   const navigate = useNavigate();
   const location = useLocation();
-  const { isInWatchlist, toggleWatchlist } = useWatchlist();
+  const { watchlistIds, toggleWatchlist } = useWatchlist();
 
   const [details, setDetails] = useState<AnimeDetails | null>(null);
   const [loading, setLoading] = useState(true);
@@ -125,7 +125,7 @@ export default function AnimeDetailsModal({
     return list;
   }, [totalEpisodes, epPage]);
 
-  const inWatchlist = isInWatchlist(`anime_${animeId}`) || isInWatchlist(animeId);
+  const inWatchlist = watchlistIds.has(`anime_${animeId}`) || watchlistIds.has(String(animeId));
 
   const handleToggleWatchlist = () => {
     if (!display) return;
