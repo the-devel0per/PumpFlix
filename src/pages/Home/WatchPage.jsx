@@ -49,33 +49,32 @@ export default function WatchPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#08090C] text-[#F5F5F5] pt-20 md:pt-24 pb-10 px-4 sm:px-8 flex flex-col justify-center">
+    <main className="w-screen h-[100dvh] bg-black overflow-hidden">
       <SEO title={`${title} — PumpFlix`} />
-      <div className="w-full max-w-[1440px] mx-auto">
-        <CineLitePlayer
-          contentId={id}
-          contentType={contentType}
-          title={title}
-          season={season}
-          episode={episode}
-          startTime={startTime}
-          reset={reset}
-          metadata={
-            details
-              ? {
-                  id: details.id,
-                  title: details.title || details.name,
-                  poster_path: details.poster_path,
-                  backdrop_path: details.backdrop_path,
-                  vote_average: details.vote_average,
-                  release_date: details.release_date || details.first_air_date,
-                }
-              : undefined
-          }
-          onBack={handleBack}
-          onEpisodeChanged={handleEpisodeChanged}
-        />
-      </div>
-    </div>
+      <CineLitePlayer
+        contentId={id}
+        contentType={contentType}
+        title={title}
+        season={season}
+        episode={episode}
+        startTime={startTime}
+        reset={reset}
+        fullScreen
+        metadata={
+          details
+            ? {
+                id: details.id,
+                title: details.title || details.name,
+                poster_path: details.poster_path,
+                backdrop_path: details.backdrop_path,
+                vote_average: details.vote_average,
+                release_date: details.release_date || details.first_air_date,
+              }
+            : undefined
+        }
+        onBack={handleBack}
+        onEpisodeChanged={handleEpisodeChanged}
+      />
+    </main>
   );
 }

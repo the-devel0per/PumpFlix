@@ -28,6 +28,9 @@ function App() {
     <Router>
       <Suspense fallback={<PageFallback />}>
         <Routes>
+          {/* Dedicated full-viewport player route (no Navbar/Footer) */}
+          <Route path="/watch/:type/:id" element={<WatchPage />} />
+
           <Route element={<ParentComponent />}>
             <Route index element={<HomePage />} />
             <Route path="/discover" element={<DiscoverPage />} />
@@ -43,7 +46,6 @@ function App() {
             <Route path="/person/:id/:slug" element={<PersonPage />} />
             <Route path="/studio/:kind/:id/:slug" element={<StudioPage />} />
             <Route path="/watchlist" element={<WatchlistPage />} />
-            <Route path="/watch/:type/:id" element={<WatchPage />} />
             {/* Legacy detail URLs (auto-canonicalized in page components) */}
             <Route path="/movie/:slug" element={<MovieDetails />} />
             <Route path="/tv/:slug" element={<TvDetails />} />
