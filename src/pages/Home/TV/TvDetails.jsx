@@ -245,6 +245,7 @@ const TvDetails = ({ tvId: tvIdProp }) => {
       mediaType: 'tv',
       title: `${tv.name} - S${playingSeason}E${playingEpisode}`,
       poster_path: tv.poster_path,
+      backdrop_path: tv.backdrop_path,
       vote_average: tv.vote_average,
       release_date: tv.first_air_date,
       season: playingSeason,

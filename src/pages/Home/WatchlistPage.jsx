@@ -21,7 +21,7 @@ function WatchlistPage() {
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-      className="min-h-screen bg-black text-white px-4 sm:px-8 pt-0 md:pt-10 pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-16"
+      className="min-h-screen bg-[#15161B] text-[#F5F5F5] px-4 sm:px-8 pt-20 md:pt-24 pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-16"
     >
       <SEO title="My Watchlist — PumpFlix" description="View your saved movies and TV shows on PumpFlix." />
 

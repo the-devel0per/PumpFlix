@@ -1,32 +1,29 @@
 import { useState, useEffect, useCallback } from 'react';
-import { Outlet, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { BiUpArrowAlt, BiHomeAlt, BiMoviePlay, BiTv, BiSearch, BiBookmark } from 'react-icons/bi';
-import Sidebar from './Sidebar';
-import { buildBrowsePath, getCategoryBySlug } from './urlFilters';
+import Navbar from '../../components/Navbar';
 
 function ParentComponent() {
   const location = useLocation();
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
   const [scrollPosition, setScrollPosition] = useState(0);
   const [keyboardOpen, setKeyboardOpen] = useState(false);
 
   const activePage =
     location.pathname === '/' ? 'home'
-      : location.pathname.startsWith('/movies') ? 'movies'
-        : location.pathname.startsWith('/series') ? 'series'
-          : location.pathname.startsWith('/search') ? 'search'
-            : location.pathname.startsWith('/watchlist') ? 'watchlist'
-              : location.pathname.startsWith('/movie/') ? 'movies'
-                : location.pathname.startsWith('/tv/') ? 'series'
-                  : 'home';
+      : location.pathname.includes('/anime') ? 'anime'
+        : location.pathname.startsWith('/movies') || location.pathname.startsWith('/movie/') ? 'movies'
+          : location.pathname.startsWith('/series') || location.pathname.startsWith('/tv/') ? 'series'
+            : location.pathname.startsWith('/search') ? 'search'
+              : location.pathname.startsWith('/watchlist') ? 'watchlist'
+                : 'home';
 
   const handleScroll = useCallback(() => {
     setScrollPosition(window.scrollY);
   }, []);
 
   useEffect(() => {
-    window.addEventListener('scroll', handleScroll);
+    window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
   }, [handleScroll]);
 
@@ -70,17 +67,6 @@ function ParentComponent() {
     };
   }, []);
 
-  const selectedGenreId = (() => {
-    const pathParts = location.pathname.split('/').filter(Boolean);
-    if (pathParts[0] === 'movies' && pathParts[1]) {
-      return getCategoryBySlug('movie', pathParts[1])?.id ?? null;
-    }
-    if (pathParts[0] === 'series' && pathParts[1]) {
-      return getCategoryBySlug('tv', pathParts[1])?.id ?? null;
-    }
-    return searchParams.get('genre') ? Number(searchParams.get('genre')) : null;
-  })();
-
   const handleNavigation = (page) => {
     window.scrollTo({ top: 0, behavior: 'auto' });
     if (page === 'home') navigate('/');
@@ -89,56 +75,49 @@ function ParentComponent() {
     else navigate(`/${page}`);
   };
 
-  const handleGenreSelect = (genreId) => {
-    const type = activePage === 'series' ? 'tv' : 'movie';
-    window.scrollTo({ top: 0, behavior: 'auto' });
-    navigate(buildBrowsePath(type, genreId, 'popularity.desc'));
-  };
-
   return (
-    <div className="min-h-screen relative text-white">
-      <Sidebar
-        activePage={activePage}
-        onNavigate={handleNavigation}
-        selectedGenreId={selectedGenreId}
-        onGenreSelect={handleGenreSelect}
-      />
+    <div className="min-h-screen relative bg-[#15161B] text-[#F5F5F5]">
+      <Navbar />
 
-      {scrollPosition > 300 && (
+      {scrollPosition > 400 && (
         <button
           onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-          className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] md:bottom-4 right-4 z-50 text-white p-3 rounded-full bg-white/10 hover:bg-[#55f992] hover:text-black shadow-lg hover:scale-110 hover:shadow-[#55f992]/40 transition-all duration-300"
+          className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] md:bottom-6 right-6 z-50 text-[#F5F5F5] p-3 rounded-full bg-[#1C1E26]/90 border border-white/[0.1] hover:border-[#5FCB87]/50 hover:text-[#5FCB87] shadow-lg transition-all duration-200"
           aria-label="Scroll to Top"
         >
-          <BiUpArrowAlt className="text-2xl" />
+          <BiUpArrowAlt className="text-xl" />
         </button>
       )}
 
-      {/* Page content */}
-      <div className="md:pl-[84px] pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:pb-0">
+      {/* Full-width page content */}
+      <div className="pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:pb-0">
         <Outlet />
 
         {/* Footer — home page only */}
         {location.pathname === '/' && (
-          <footer className="bg-[#0a0c12]">
-            <div className="h-px bg-gradient-to-r from-transparent via-[#55f992]/20 to-transparent" />
-            <div className="max-w-5xl mx-auto px-6 py-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-[11px] text-gray-500">
+          <footer className="bg-[#15161B] border-t border-white/[0.06]">
+            <div className="max-w-[1600px] mx-auto px-6 sm:px-10 py-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#969696]">
               <div className="flex items-center gap-3">
-                <span className="text-white font-black text-sm">Pump<span className="text-[#55f992]">Flix</span></span>
+                <span className="text-[#F5F5F5] font-extrabold text-sm tracking-tight">
+                  Pump<span className="text-[#5FCB87]">Flix</span>
+                </span>
                 <span>·</span>
-                <span>Powered by <span className="text-gray-300 font-semibold">Pump.fun</span> aesthetic</span>
+                <span>Cinematic streaming discovery</span>
               </div>
-              <div className="flex items-center gap-4">
-                <div className="flex items-center gap-3">
-                  <span>© {new Date().getFullYear()} PumpFlix</span>
-                  <span>·</span>
-                  <span>
-                    Data by{' '}
-                    <a href="https://www.themoviedb.org" target="_blank" rel="noopener noreferrer" className="text-gray-400 hover:text-[#55f992] underline underline-offset-2 transition-colors">
-                      TMDB
-                    </a>
-                  </span>
-                </div>
+              <div className="flex items-center gap-3">
+                <span>© {new Date().getFullYear()} PumpFlix</span>
+                <span>·</span>
+                <span>
+                  Data by{' '}
+                  <a
+                    href="https://www.themoviedb.org"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-[#F5F5F5] hover:text-[#5FCB87] underline underline-offset-2 transition-colors"
+                  >
+                    TMDB
+                  </a>
+                </span>
               </div>
             </div>
           </footer>
@@ -146,13 +125,17 @@ function ParentComponent() {
       </div>
 
       {/* Mobile bottom navigation */}
-      <nav className={`md:hidden fixed bottom-0 left-0 right-0 z-50 bg-[#070b14] border-t border-white/[0.08] shadow-[0_-10px_30px_rgba(0,0,0,0.55)] items-center justify-around px-2 pt-2 pb-[calc(env(safe-area-inset-bottom)+0.45rem)] ${keyboardOpen ? 'hidden' : 'flex'}`}>
+      <nav
+        className={`md:hidden fixed bottom-0 left-0 right-0 z-50 bg-[#15161B]/95 backdrop-blur-xl border-t border-white/[0.08] items-center justify-around px-2 pt-2 pb-[calc(env(safe-area-inset-bottom)+0.45rem)] ${
+          keyboardOpen ? 'hidden' : 'flex'
+        }`}
+      >
         {[
-          { id: 'home',      icon: BiHomeAlt,   label: 'Home'      },
-          { id: 'movies',    icon: BiMoviePlay, label: 'Movies'    },
-          { id: 'series',    icon: BiTv,        label: 'TV'        },
-          { id: 'watchlist', icon: BiBookmark,  label: 'Watchlist' },
-          { id: 'search',    icon: BiSearch,    label: 'Search'    },
+          { id: 'home', icon: BiHomeAlt, label: 'Home' },
+          { id: 'movies', icon: BiMoviePlay, label: 'Discover' },
+          { id: 'series', icon: BiTv, label: 'TV' },
+          { id: 'watchlist', icon: BiBookmark, label: 'Library' },
+          { id: 'search', icon: BiSearch, label: 'Search' },
         ].map(({ id, icon: Icon, label }) => {
           const isActive = activePage === id;
           return (
@@ -160,7 +143,7 @@ function ParentComponent() {
               key={id}
               onClick={() => handleNavigation(id)}
               className={`flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl transition-colors ${
-                isActive ? 'text-[#55f992]' : 'text-gray-500 hover:text-gray-300'
+                isActive ? 'text-[#5FCB87]' : 'text-[#969696] hover:text-[#F5F5F5]'
               }`}
             >
               <Icon className="text-2xl" />

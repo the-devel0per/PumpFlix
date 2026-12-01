@@ -89,6 +89,7 @@ const MovieDetails = ({ movieId: movieIdProp }) => {
       mediaType: 'movie',
       title: movie.title,
       poster_path: movie.poster_path,
+      backdrop_path: movie.backdrop_path,
       vote_average: movie.vote_average,
       release_date: movie.release_date,
     });

@@ -1,17 +1,13 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
+import PropTypes from 'prop-types';
 import { BiChevronLeft, BiChevronRight } from 'react-icons/bi';
-import { HiSparkles } from 'react-icons/hi';
-import ContentCard from './ContentCard';
+import MovieCard from '../../components/MovieCard';
 import { useWatchlist } from '../../context/WatchlistContext';
 import { getContinueWatchingItems } from '../../utils/continueWatching';
 
 const API_KEY = import.meta.env.VITE_TMDB_API || '05bec1b544500997841caac755545ab3';
 const BASE_URL = import.meta.env.VITE_BASE_URL || 'https://api.themoviedb.org/3';
 
-/**
- * Fetches TMDB recommendations for a given seed item.
- * Returns up to `count` results with poster images.
- */
 async function fetchRecsForItem(mediaType, mediaId, count = 8) {
   try {
     const url = new URL(`${BASE_URL}/${mediaType}/${mediaId}/recommendations`);
@@ -21,7 +17,7 @@ async function fetchRecsForItem(mediaType, mediaId, count = 8) {
     if (!res.ok) return [];
     const data = await res.json();
     return (data.results ?? [])
-      .filter(i => i.poster_path)
+      .filter(i => i.backdrop_path || i.poster_path)
       .slice(0, count)
       .map(i => ({ ...i, media_type: mediaType }));
   } catch {
@@ -29,16 +25,10 @@ async function fetchRecsForItem(mediaType, mediaId, count = 8) {
   }
 }
 
-/**
- * Picks up to `seedCount` seed items from CW + Watchlist, merges,
- * fetches recommendations, deduplicates.
- */
-async function buildPersonalisedFeed(watchlistItems, seedCount = 4) {
-  // 1. Get the most recently watched items locally
+async function buildPersonalisedFeed(watchlistItems, seedCount = 3) {
   const cwItems = getContinueWatchingItems().slice(0, seedCount);
-
-  // 2. Pad with watchlist items if we don't have enough CW seeds
   const seeds = [...cwItems];
+
   for (const wl of (watchlistItems ?? [])) {
     if (seeds.length >= seedCount) break;
     if (!seeds.find(s => s.id === (wl.mediaId || wl.id))) {
@@ -46,20 +36,14 @@ async function buildPersonalisedFeed(watchlistItems, seedCount = 4) {
     }
   }
 
-  if (seeds.length === 0) return { items: [], seedTitles: [] };
+  if (seeds.length === 0) return { items: [], seedTitle: '' };
 
-  const rawTitles = seeds
-    .map(s => s.title || s.name || '')
-    .filter(Boolean)
-    .map(t => t.replace(/\s*-\s*S\d+E\d+.*$/, '')); // Strip " - S1E1"
-  const seedTitles = [...new Set(rawTitles)];
+  const rawTitle = (seeds[0].title || seeds[0].name || '').replace(/\s*-\s*S\d+E\d+.*$/, '');
 
-  // 3. Fetch recs in parallel
   const recArrays = await Promise.all(
     seeds.map(s => fetchRecsForItem(s.mediaType || 'movie', s.id, 8))
   );
 
-  // 4. Deduplicate by id
   const seen = new Set();
   const merged = [];
   for (const arr of recArrays) {
@@ -70,160 +54,132 @@ async function buildPersonalisedFeed(watchlistItems, seedCount = 4) {
     }
   }
 
-  return { items: merged.slice(0, 40), seedTitles };
+  return { items: merged.slice(0, 20), seedTitle: rawTitle };
 }
 
 export default function PersonalizedRow({ onSelect }) {
   const [items, setItems] = useState([]);
-  const [seedTitles, setSeedTitles] = useState([]);
+  const [seedTitle, setSeedTitle] = useState('');
   const [loading, setLoading] = useState(false);
   const { watchlistItems } = useWatchlist();
 
   const rowRef = useRef(null);
-  const dragStateRef = useRef({ active: false, startX: 0, startScrollLeft: 0, moved: false });
+  const dragRef = useRef({ active: false, startX: 0, scrollLeft: 0, moved: false });
   const suppressClickRef = useRef(false);
   const [isDragging, setIsDragging] = useState(false);
 
-  // Fetch personalised feed when watchlist or continue watching changes
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
-
     buildPersonalisedFeed(watchlistItems)
-      .then(({ items: feed, seedTitles: titles }) => {
+      .then(({ items: feed, seedTitle: title }) => {
         if (cancelled) return;
         setItems(feed);
-        setSeedTitles(titles);
+        setSeedTitle(title);
         setLoading(false);
       })
       .catch(() => {
         if (!cancelled) setLoading(false);
       });
-
     return () => { cancelled = true; };
   }, [watchlistItems]);
 
-  // ── Drag-to-scroll ────────────────────────────────────────────────────────
-  const scroll = dir => {
-    rowRef.current?.scrollBy({ left: dir * 580, behavior: 'smooth' });
+  const scroll = (dir) => {
+    rowRef.current?.scrollBy({ left: dir * 640, behavior: 'smooth' });
   };
 
-  const onRowMouseDown = useCallback(e => {
-    if (e.button !== 0) return;
-    const el = rowRef.current;
-    if (!el) return;
-    dragStateRef.current = { active: true, startX: e.pageX, startScrollLeft: el.scrollLeft, moved: false };
+  const onMouseDown = useCallback((e) => {
+    if (e.button !== 0 || !rowRef.current) return;
+    dragRef.current = { active: true, startX: e.pageX, scrollLeft: rowRef.current.scrollLeft, moved: false };
     setIsDragging(true);
   }, []);
 
-  const onRowMouseMove = useCallback(e => {
-    const el = rowRef.current;
-    const drag = dragStateRef.current;
-    if (!el || !drag.active) return;
-    const delta = e.pageX - drag.startX;
-    if (Math.abs(delta) > 4) drag.moved = true;
-    el.scrollLeft = drag.startScrollLeft - delta;
+  const onMouseMove = useCallback((e) => {
+    if (!dragRef.current.active || !rowRef.current) return;
+    const delta = e.pageX - dragRef.current.startX;
+    if (Math.abs(delta) > 4) dragRef.current.moved = true;
+    rowRef.current.scrollLeft = dragRef.current.scrollLeft - delta;
   }, []);
 
-  const endRowDrag = useCallback(() => {
-    const drag = dragStateRef.current;
-    if (!drag.active) return;
-    drag.active = false;
-    suppressClickRef.current = drag.moved;
+  const endDrag = useCallback(() => {
+    if (!dragRef.current.active) return;
+    dragRef.current.active = false;
+    suppressClickRef.current = dragRef.current.moved;
     setIsDragging(false);
     setTimeout(() => { suppressClickRef.current = false; }, 0);
   }, []);
 
   useEffect(() => {
-    window.addEventListener('mouseup', endRowDrag);
-    return () => window.removeEventListener('mouseup', endRowDrag);
-  }, [endRowDrag]);
+    window.addEventListener('mouseup', endDrag);
+    return () => window.removeEventListener('mouseup', endDrag);
+  }, [endDrag]);
 
-  if (loading) {
-    return (
-      <section className="mb-10">
-        <div className="flex items-center gap-3 px-4 sm:px-6 mb-5">
-          <div className="w-8 h-8 rounded-lg bg-white/[0.06] animate-pulse" />
-          <div className="w-40 h-5 rounded-md bg-white/[0.06] animate-pulse" />
-        </div>
-        <div className="flex gap-3 px-4 sm:px-6">
-          {Array.from({ length: 7 }).map((_, i) => (
-            <div key={i} className="shrink-0 w-[155px] md:w-[175px] h-[235px] md:h-[265px] rounded-xl bg-white/[0.05] animate-pulse" />
-          ))}
-        </div>
-      </section>
-    );
-  }
-
-  if (!items.length) return null;
-
-  const subtitleNodes = seedTitles.slice(0, 3).map((title, idx, arr) => (
-    <span key={title}>
-      <span className="text-gray-300 font-semibold">{title}</span>
-      {idx < arr.length - 1 && <span className="text-gray-500">, </span>}
-    </span>
-  ));
+  if (loading || !items.length) return null;
 
   return (
-    <section className="mb-12 group/row" style={{ overflow: 'visible' }}>
-      {/* ── Header ── */}
-      <div className="flex items-center justify-between px-4 sm:px-6 mb-5">
-        <div className="flex items-start gap-3">
-          <div className="w-8 h-8 mt-0.5 rounded-lg bg-[#2bd6e7]/15 text-[#2bd6e7] flex items-center justify-center shrink-0 border border-[#2bd6e7]/30 shadow-sm shadow-[#2bd6e7]/20">
-            <HiSparkles className="text-lg" />
-          </div>
-          <div>
-            <h2 className="text-white font-bold text-lg md:text-xl tracking-tight leading-tight">
-              Because you watched
-            </h2>
-            <p className="text-gray-500 text-xs mt-0.5">{subtitleNodes}</p>
-          </div>
+    <section className="max-w-[1600px] mx-auto mb-14">
+      {/* Header */}
+      <div className="flex items-end justify-between px-6 sm:px-10 mb-5">
+        <div>
+          <span className="block text-[10px] font-bold tracking-[0.22em] uppercase text-[#969696] mb-1">
+            FOR YOU — BECAUSE YOU WATCHED
+          </span>
+          <h2 className="text-[#F5F5F5] text-2xl sm:text-[26px] font-bold tracking-tight leading-tight">
+            {seedTitle || 'Recommended'}
+          </h2>
+          <p className="text-[#969696] text-xs mt-1">
+            Titles with a similar mood, story and pace
+          </p>
         </div>
 
-        <div className="flex items-center gap-1 opacity-40 group-hover/row:opacity-100 transition-opacity duration-200">
+        <div className="flex items-center gap-1.5">
           <button
             onClick={() => scroll(-1)}
-            className="w-8 h-8 rounded-full bg-white/[0.08] hover:bg-[#55f992] hover:text-black flex items-center justify-center text-white transition-all shadow-sm hover:shadow-[#55f992]/30"
+            aria-label="Scroll left"
+            className="w-8 h-8 rounded-full bg-[#1C1E26] border border-white/[0.08] hover:border-white/20 text-[#969696] hover:text-[#F5F5F5] flex items-center justify-center transition-colors"
           >
-            <BiChevronLeft className="text-xl" />
+            <BiChevronLeft className="text-lg" />
           </button>
           <button
             onClick={() => scroll(1)}
-            className="w-8 h-8 rounded-full bg-white/[0.08] hover:bg-[#55f992] hover:text-black flex items-center justify-center text-white transition-all shadow-sm hover:shadow-[#55f992]/30"
+            aria-label="Scroll right"
+            className="w-8 h-8 rounded-full bg-[#1C1E26] border border-white/[0.08] hover:border-white/20 text-[#969696] hover:text-[#F5F5F5] flex items-center justify-center transition-colors"
           >
-            <BiChevronRight className="text-xl" />
+            <BiChevronRight className="text-lg" />
           </button>
         </div>
       </div>
 
-      {/* ── Card row ── */}
+      {/* Horizontal Landscape Row */}
       <div
         ref={rowRef}
-        onMouseDown={onRowMouseDown}
-        onMouseMove={onRowMouseMove}
-        onMouseLeave={endRowDrag}
-        className={`flex gap-3 overflow-x-auto hide-scrollbar px-4 sm:px-6 select-none ${isDragging ? 'cursor-grabbing' : 'cursor-grab'}`}
-        style={{ paddingTop: 24, paddingBottom: 24, marginTop: -16, marginBottom: -16 }}
+        onMouseDown={onMouseDown}
+        onMouseMove={onMouseMove}
+        onMouseLeave={endDrag}
+        className={`flex gap-4 overflow-x-auto hide-scrollbar px-6 sm:px-10 select-none ${
+          isDragging ? 'cursor-grabbing' : 'cursor-grab'
+        }`}
       >
-        {items.map(item => (
-          <div key={`${item.media_type}-${item.id}`} className="shrink-0" style={{ width: 160 }}>
-            <ContentCard
-              title={item.title || item.name}
-              poster={item.poster_path ? `https://image.tmdb.org/t/p/w500${item.poster_path}` : '/placeholder.svg'}
-              rating={item.vote_average}
-              releaseDate={item.release_date || item.first_air_date}
+        {items.map((item, idx) => {
+          const match = Math.max(54, 98 - idx * 3);
+          return (
+            <MovieCard
+              key={`${item.media_type}-${item.id}`}
+              item={item}
+              mediaType={item.media_type}
+              matchPercent={idx === 0 ? 100 : match}
               onClick={() => {
                 if (suppressClickRef.current) return;
                 onSelect(item, item.media_type);
               }}
-              mediaId={item.id}
-              mediaType={item.media_type}
-              posterPath={item.poster_path}
-              voteAverage={item.vote_average}
             />
-          </div>
-        ))}
+          );
+        })}
       </div>
     </section>
   );
 }
+
+PersonalizedRow.propTypes = {
+  onSelect: PropTypes.func.isRequired,
+};

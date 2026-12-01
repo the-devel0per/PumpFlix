@@ -7,45 +7,44 @@ export default {
         sans: ['Outfit', 'sans-serif'],
       },
       colors: {
+        cine: {
+          bg: '#15161B',
+          surface: '#1C1E26',
+          green: '#5FCB87',
+          mint: '#84EFAB',
+          text: '#F5F5F5',
+          muted: '#969696',
+        },
         pump: {
-          green: '#55f992',
-          DEFAULT: '#55f992',
-          hover: '#42e07e',
-          dark: '#0e3a1f',
+          green: '#5FCB87',
+          DEFAULT: '#5FCB87',
+          hover: '#84EFAB',
+          dark: '#15161B',
           blue: '#2bd6e7',
           blueHover: '#1ec2d2',
         },
         gray: {
-          900: '#0c1017', // Deep slate crypto dark
-          800: '#141a24', // Slightly lighter for surfaces
-          700: '#1f2735', // For borders or hover states
-          600: '#374151', // For secondary text or icons
+          900: '#15161B',
+          800: '#1C1E26',
+          700: '#272A35',
+          600: '#3B3F4E',
         }
       },
       aspectRatio: {
-        '16/7': '16 / 7', // Custom aspect ratio
-        '2/3': '2 / 3', // Common for posters
+        '16/7': '16 / 7',
+        '2/3': '2 / 3',
         '3/2': '3 / 2',
       },
       screens: {
-        'xs': '475px',    // Extra small screens
-        'mobile': {'max': '767px'}, // Target mobile specifically (useful for overrides)
+        'xs': '475px',
+        'mobile': {'max': '767px'},
       },
       spacing: {
-        // Adds padding for the notch/home bar area on iOS devices
-        'safe-area-bottom': 'env(safe-area-inset-bottom, 1rem)', // Added a fallback value
+        'safe-area-bottom': 'env(safe-area-inset-bottom, 1rem)',
       },
-      // Add other customizations like fontFamily if needed
     },
   },
   plugins: [
-    // Add the scrollbar plugin here
     require('tailwindcss-scrollbar'),
-    // You might also want the forms plugin for better form styling
-    // require('@tailwindcss/forms'),
-    // Or the typography plugin for prose styling
-    // require('@tailwindcss/typography'),
-     // Or line-clamp for text truncation
-    
   ],
 }

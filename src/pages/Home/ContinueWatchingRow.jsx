@@ -1,20 +1,21 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { BiChevronLeft, BiChevronRight, BiTime } from 'react-icons/bi';
+import { useState, useEffect, useRef, useCallback } from 'react';
+import PropTypes from 'prop-types';
+import { BiChevronLeft, BiChevronRight } from 'react-icons/bi';
 import { getContinueWatchingItems } from '../../utils/continueWatching';
-import ContentCard from './ContentCard';
+import ContentMetadata from '../../components/ContentMetadata';
 
-export default function ContinueWatchingRow({ onSelect, accent }) {
+const BACKDROP_BASE = 'https://image.tmdb.org/t/p/w780';
+const POSTER_BASE = 'https://image.tmdb.org/t/p/w500';
+
+export default function ContinueWatchingRow({ onSelect }) {
   const [items, setItems] = useState(getContinueWatchingItems);
   const rowRef = useRef(null);
-  const dragStateRef = useRef({ active: false, startX: 0, startScrollLeft: 0, moved: false });
+  const dragRef = useRef({ active: false, startX: 0, scrollLeft: 0, moved: false });
   const suppressClickRef = useRef(false);
   const [isDragging, setIsDragging] = useState(false);
 
-  // Sync from localStorage
   useEffect(() => {
-    const handleSync = () => {
-      setItems(getContinueWatchingItems());
-    };
+    const handleSync = () => setItems(getContinueWatchingItems());
     window.addEventListener('pumpflix_cw_update', handleSync);
     window.addEventListener('storage', handleSync);
     return () => {
@@ -24,112 +25,153 @@ export default function ContinueWatchingRow({ onSelect, accent }) {
   }, []);
 
   const scroll = (dir) => {
-    const el = rowRef.current;
-    if (!el) return;
-    el.scrollBy({ left: dir * 580, behavior: 'smooth' });
+    rowRef.current?.scrollBy({ left: dir * 580, behavior: 'smooth' });
   };
 
-  const onRowMouseDown = useCallback((e) => {
-    if (e.button !== 0) return;
-    const el = rowRef.current;
-    if (!el) return;
-
-    dragStateRef.current = {
-      active: true,
-      startX: e.pageX,
-      startScrollLeft: el.scrollLeft,
-      moved: false,
-    };
+  const onMouseDown = useCallback((e) => {
+    if (e.button !== 0 || !rowRef.current) return;
+    dragRef.current = { active: true, startX: e.pageX, scrollLeft: rowRef.current.scrollLeft, moved: false };
     setIsDragging(true);
   }, []);
 
-  const onRowMouseMove = useCallback((e) => {
-    const el = rowRef.current;
-    const drag = dragStateRef.current;
-    if (!el || !drag.active) return;
-
-    const delta = e.pageX - drag.startX;
-    if (Math.abs(delta) > 4) drag.moved = true;
-    el.scrollLeft = drag.startScrollLeft - delta;
+  const onMouseMove = useCallback((e) => {
+    if (!dragRef.current.active || !rowRef.current) return;
+    const delta = e.pageX - dragRef.current.startX;
+    if (Math.abs(delta) > 4) dragRef.current.moved = true;
+    rowRef.current.scrollLeft = dragRef.current.scrollLeft - delta;
   }, []);
 
-  const endRowDrag = useCallback(() => {
-    const drag = dragStateRef.current;
-    if (!drag.active) return;
-
-    drag.active = false;
-    suppressClickRef.current = drag.moved;
+  const endDrag = useCallback(() => {
+    if (!dragRef.current.active) return;
+    dragRef.current.active = false;
+    suppressClickRef.current = dragRef.current.moved;
     setIsDragging(false);
-
-    setTimeout(() => {
-      suppressClickRef.current = false;
-    }, 0);
+    setTimeout(() => { suppressClickRef.current = false; }, 0);
   }, []);
 
   useEffect(() => {
-    window.addEventListener('mouseup', endRowDrag);
-    return () => window.removeEventListener('mouseup', endRowDrag);
-  }, [endRowDrag]);
+    window.addEventListener('mouseup', endDrag);
+    return () => window.removeEventListener('mouseup', endDrag);
+  }, [endDrag]);
 
   if (!items.length) return null;
 
   return (
-    <section className="mb-12 group/row" style={{ overflow: 'visible' }}>
-      {/* ── Section header ── */}
-      <div className="flex items-center justify-between px-4 sm:px-6 mb-5">
-        <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-lg bg-[#55f992]/20 text-[#55f992] flex items-center justify-center">
-            <BiTime className="text-xl" />
+    <section className="max-w-[1600px] mx-auto mb-14">
+      {/* Header */}
+      <div className="flex items-end justify-between px-6 sm:px-10 mb-6">
+        <div>
+          <span className="block text-[10px] font-bold tracking-[0.22em] uppercase text-[#969696] mb-1">
+            YOUR QUEUE
+          </span>
+          <div className="flex items-center gap-2.5">
+            <h2 className="text-[#F5F5F5] text-2xl sm:text-[26px] font-bold tracking-tight leading-tight">
+              Continue Watching
+            </h2>
+            <span className="inline-flex items-center justify-center min-w-[22px] h-[22px] px-1.5 rounded-full bg-[#5FCB87]/15 border border-[#5FCB87]/35 text-[#5FCB87] text-[11px] font-bold">
+              {items.length}
+            </span>
           </div>
-          <h2 className="text-white font-bold text-lg md:text-xl tracking-tight">Continue Watching</h2>
+          <p className="text-[#969696] text-xs mt-1">
+            Pick up right where you left off
+          </p>
         </div>
-        <div className="flex items-center gap-2">
-          {/* Nav arrows */}
-          <div className="flex items-center gap-1 opacity-40 group-hover/row:opacity-100 transition-opacity duration-200">
-            <button
-              onClick={() => scroll(-1)}
-              className="w-8 h-8 rounded-full bg-white/[0.08] hover:bg-[#55f992] hover:text-black flex items-center justify-center text-white transition-all shadow-sm hover:shadow-[#55f992]/30"
-            >
-              <BiChevronLeft className="text-xl" />
-            </button>
-            <button
-              onClick={() => scroll(1)}
-              className="w-8 h-8 rounded-full bg-white/[0.08] hover:bg-[#55f992] hover:text-black flex items-center justify-center text-white transition-all shadow-sm hover:shadow-[#55f992]/30"
-            >
-              <BiChevronRight className="text-xl" />
-            </button>
-          </div>
+
+        <div className="flex items-center gap-1.5">
+          <button
+            onClick={() => scroll(-1)}
+            aria-label="Scroll left"
+            className="w-8 h-8 rounded-full bg-[#1C1E26] border border-white/[0.08] hover:border-white/20 text-[#969696] hover:text-[#F5F5F5] flex items-center justify-center transition-colors"
+          >
+            <BiChevronLeft className="text-lg" />
+          </button>
+          <button
+            onClick={() => scroll(1)}
+            aria-label="Scroll right"
+            className="w-8 h-8 rounded-full bg-[#1C1E26] border border-white/[0.08] hover:border-white/20 text-[#969696] hover:text-[#F5F5F5] flex items-center justify-center transition-colors"
+          >
+            <BiChevronRight className="text-lg" />
+          </button>
         </div>
       </div>
 
-      {/* ── Card row ── */}
+      {/* Horizontal Landscape Row */}
       <div
         ref={rowRef}
-        onMouseDown={onRowMouseDown}
-        onMouseMove={onRowMouseMove}
-        onMouseLeave={endRowDrag}
-        className={`flex gap-3 overflow-x-auto hide-scrollbar px-4 sm:px-6 select-none ${isDragging ? 'cursor-grabbing' : 'cursor-grab'}`}
-        style={{ paddingTop: 24, paddingBottom: 24, marginTop: -16, marginBottom: -16 }}
+        onMouseDown={onMouseDown}
+        onMouseMove={onMouseMove}
+        onMouseLeave={endDrag}
+        className={`flex gap-4 overflow-x-auto hide-scrollbar px-6 sm:px-10 select-none ${
+          isDragging ? 'cursor-grabbing' : 'cursor-grab'
+        }`}
       >
-        {items.map((item) => (
-          <div key={`${item.mediaType}-${item.id}`} className="shrink-0" style={{ width: 160 }}>
-            <ContentCard
-              title={item.title}
-              poster={item.poster_path ? `https://image.tmdb.org/t/p/w500${item.poster_path}` : '/placeholder.svg'}
-              rating={item.vote_average}
-              releaseDate={item.release_date}
+        {items.map((item) => {
+          const img = item.backdrop_path
+            ? `${BACKDROP_BASE}${item.backdrop_path}`
+            : item.poster_path
+              ? `${POSTER_BASE}${item.poster_path}`
+              : '/placeholder.svg';
+          const progress = item.progress ?? (item.mediaType === 'tv' ? 42 : 32);
+          const year = item.release_date ? item.release_date.slice(0, 4) : null;
+          const resumeLabel = item.mediaType === 'tv' && item.season && item.episode
+            ? `S${item.season} E${item.episode} · Resume`
+            : 'Resume';
+
+          return (
+            <div
+              key={`${item.mediaType}-${item.id}`}
               onClick={() => {
                 if (suppressClickRef.current) return;
                 onSelect(item, item.mediaType);
               }}
-              mediaId={item.id}
-              mediaType={item.mediaType}
-              posterPath={item.poster_path}
-              voteAverage={item.vote_average}
-            />
-          </div>
-        ))}
+              role="button"
+              tabIndex={0}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  onSelect(item, item.mediaType);
+                }
+              }}
+              className="group w-[260px] sm:w-[295px] shrink-0 cursor-pointer focus:outline-none"
+            >
+              {/* Fixed outer card — image-only zoom inside */}
+              <div className="relative w-full aspect-video rounded-xl overflow-hidden bg-[#1C1E26] border border-white/[0.08]">
+                <img
+                  src={img}
+                  alt={item.title}
+                  loading="lazy"
+                  className="w-full h-full object-cover transition-transform duration-[380ms] ease-out group-hover:scale-[1.04]"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent pointer-events-none" />
+
+                {/* Bottom-right progress percent */}
+                <span className="absolute bottom-2.5 right-2.5 text-[11px] font-semibold text-[#F5F5F5]/90 bg-black/55 px-1.5 py-0.5 rounded">
+                  {progress}%
+                </span>
+
+                {/* Progress bar attached to bottom */}
+                <div className="absolute bottom-0 inset-x-0 h-[3px] bg-white/20">
+                  <div
+                    className="h-full bg-[#5FCB87] transition-all duration-300"
+                    style={{ width: `${progress}%` }}
+                  />
+                </div>
+              </div>
+
+              <ContentMetadata
+                title={item.title}
+                year={year}
+                mediaType={item.mediaType}
+                extra={resumeLabel}
+              />
+            </div>
+          );
+        })}
       </div>
     </section>
   );
 }
+
+ContinueWatchingRow.propTypes = {
+  onSelect: PropTypes.func.isRequired,
+};

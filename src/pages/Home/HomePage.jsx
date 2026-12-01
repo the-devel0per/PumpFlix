@@ -2,18 +2,11 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { toDetailPath } from './urlUtils';
 import HeroBanner from './HeroBanner';
-import TrendingRow from './TrendingRow';
 import ContinueWatchingRow from './ContinueWatchingRow';
 import PersonalizedRow from './PersonalizedRow';
+import TopTenSection from './TopTenSection';
+import MovieCarousel from './MovieCarousel';
 import SEO from './SEO';
-
-const SectionDivider = ({ label }) => (
-  <div className="flex items-center gap-4 px-4 sm:px-6 mb-8 mt-4">
-    <div className="flex-1 h-px bg-white/[0.05]" />
-    <span className="text-gray-600 text-[11px] font-bold uppercase tracking-[0.25em]">{label}</span>
-    <div className="flex-1 h-px bg-white/[0.05]" />
-  </div>
-);
 
 export default function HomePage() {
   const navigate = useNavigate();
@@ -22,7 +15,7 @@ export default function HomePage() {
   const handleSelect = (item, type) => {
     const mediaType = item.media_type ?? item.mediaType ?? type;
     const pathname = toDetailPath(mediaType === 'tv' ? 'tv' : 'movie', item.id, item.title || item.name);
-    
+
     let search = '';
     if (mediaType === 'tv' && item.season && item.episode) {
       search = `?season=${item.season}&episode=${item.episode}`;
@@ -34,88 +27,92 @@ export default function HomePage() {
     );
   };
 
-  const goMovies = () => navigate('/movies');
-  const goSeries = () => navigate('/series');
-
   return (
     <motion.div
-      initial={{ opacity: 0, y: 8 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-      className="bg-[#0a0c12] min-h-screen"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+      className="bg-[#15161B] min-h-screen"
     >
       <SEO
         title="PumpFlix — Stream Movies & TV Shows"
-        description="Watch trending movies and TV shows for free. Browse by genre, discover new releases, and stream instantly on PumpFlix — powered by TMDB."
+        description="Watch trending movies and TV shows for free. Browse by genre, discover new releases, and stream instantly on PumpFlix."
         noSuffix
       />
-      
-      {/* ── Visually Hidden H1 for SEO (Brand Keyword 'PumpFlix') ── */}
-      <h1 className="sr-only">PumpFlix - Free Movie & TV Show Streaming Platform</h1>
 
       <HeroBanner />
 
-      <div className="pt-10 pb-8">
+      <div className="pt-8 pb-16">
         <ContinueWatchingRow onSelect={handleSelect} />
         <PersonalizedRow onSelect={handleSelect} />
+        <TopTenSection onSelect={handleSelect} />
 
-        {/* ── Movies ── */}
-        <TrendingRow
-          title="Trending Movies"
-          type="movie"
-          variant="trending"
-          accent="#55f992"
+        <MovieCarousel
+          numberLabel="NO. 02"
+          title="Current & Upcoming TV Shows"
+          subtitle="New episodes and premieres on the way"
+          endpoint="/tv/on_the_air"
+          mediaType="tv"
           onSelect={handleSelect}
-          onSeeAll={goMovies}
-        />
-        <TrendingRow
-          title="Top 10 Movies This Week"
-          type="movie"
-          variant="popular"
-          showRank
-          originalLanguage={['en', 'zh', 'ko', 'ja']}
-          accent="#2bd6e7"
-          onSelect={handleSelect}
-          onSeeAll={goMovies}
-        />
-        <TrendingRow
-          title="Now Playing in Theaters"
-          type="movie"
-          variant="now_playing"
-          accent="#55f992"
-          onSelect={handleSelect}
-          onSeeAll={goMovies}
         />
 
-        <SectionDivider label="TV Shows" />
+        <MovieCarousel
+          numberLabel="NO. 03"
+          title="Trending This Week"
+          subtitle="What everyone is watching this week"
+          endpoint="/trending/movie/week"
+          mediaType="movie"
+          showNewBadge
+          onSelect={handleSelect}
+        />
 
-        {/* ── TV ── */}
-        <TrendingRow
-          title="Asian TV Shows"
-          type="tv"
-          variant="popular"
-          originalLanguage={['ko', 'ja', 'zh']}
-          sinceYear={2020}
-          accent="#2bd6e7"
+        <MovieCarousel
+          numberLabel="NO. 04"
+          title="Top Rated Masterpieces"
+          subtitle="Critically acclaimed cinema and all-time favorites"
+          endpoint="/movie/top_rated"
+          mediaType="movie"
           onSelect={handleSelect}
-          onSeeAll={goSeries}
         />
-        <TrendingRow
-          title="Trending TV Shows"
-          type="tv"
-          variant="trending"
-          accent="#55f992"
+
+        <MovieCarousel
+          numberLabel="NO. 05"
+          title="Sci-Fi & Future Universes"
+          subtitle="Mind-bending worlds and cosmic adventures"
+          endpoint="/discover/movie"
+          params={{ with_genres: '878', sort_by: 'popularity.desc' }}
+          mediaType="movie"
           onSelect={handleSelect}
-          onSeeAll={goSeries}
         />
-        <TrendingRow
-          title="Top 10 Series This Week"
-          type="tv"
-          variant="trending"
-          showRank
-          accent="#2bd6e7"
+
+        <MovieCarousel
+          numberLabel="NO. 06"
+          title="High-Octane Action"
+          subtitle="Relentless thrills, stunts and adrenaline"
+          endpoint="/discover/movie"
+          params={{ with_genres: '28', sort_by: 'popularity.desc' }}
+          mediaType="movie"
           onSelect={handleSelect}
-          onSeeAll={goSeries}
+        />
+
+        <MovieCarousel
+          numberLabel="NO. 07"
+          title="Animated Worlds"
+          subtitle="Spectacular animated cinema for everyone"
+          endpoint="/discover/movie"
+          params={{ with_genres: '16', sort_by: 'popularity.desc' }}
+          mediaType="movie"
+          onSelect={handleSelect}
+        />
+
+        <MovieCarousel
+          numberLabel="NO. 08"
+          title="Anime Collection"
+          subtitle="Essential anime series and films"
+          endpoint="/discover/tv"
+          params={{ with_genres: '16', with_keywords: '210024', sort_by: 'popularity.desc' }}
+          mediaType="tv"
+          onSelect={handleSelect}
         />
       </div>
     </motion.div>

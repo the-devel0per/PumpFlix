@@ -1,49 +1,40 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toDetailPath } from './urlUtils';
-import { FaPlay, FaInfoCircle, FaStar } from 'react-icons/fa';
-import { BiCalendar } from 'react-icons/bi';
+import { FaPlay, FaStar, FaPlus, FaCheck, FaFilm, FaTimes } from 'react-icons/fa';
+import { FiArrowUpRight } from 'react-icons/fi';
+import { useWatchlist } from '../../context/WatchlistContext';
 
-const API_KEY  = import.meta.env.VITE_TMDB_API || '05bec1b544500997841caac755545ab3';
+const API_KEY = import.meta.env.VITE_TMDB_API || '05bec1b544500997841caac755545ab3';
 const BASE_URL = import.meta.env.VITE_BASE_URL || 'https://api.themoviedb.org/3';
-const BACKDROP = 'https://image.tmdb.org/t/p/w1280'; // Optimized down from 'original'
-const BACKDROP_THUMB = 'https://image.tmdb.org/t/p/w300';
-const INTERVAL = 7000;
-
-/* TMDB genre ID → label */
-const GENRE_MAP = {
-  28: 'Action', 12: 'Adventure', 16: 'Animation', 35: 'Comedy', 80: 'Crime',
-  99: 'Documentary', 18: 'Drama', 10751: 'Family', 14: 'Fantasy', 36: 'History',
-  27: 'Horror', 10402: 'Music', 9648: 'Mystery', 10749: 'Romance',
-  878: 'Sci-Fi', 53: 'Thriller', 10752: 'War', 37: 'Western',
-  10759: 'Action & Adventure', 10762: 'Kids', 10765: 'Sci-Fi & Fantasy',
-  10768: 'War & Politics',
-};
+const BACKDROP = 'https://image.tmdb.org/t/p/w1280';
+const THUMB = 'https://image.tmdb.org/t/p/w300';
+const INTERVAL = 7500;
 
 const useTrending = () => {
-  const [items, setItems]     = useState([]);
+  const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    let cancelled = false;
+    let alive = true;
     (async () => {
       try {
-        const url = new URL(`${BASE_URL}/trending/all/week`);
+        const url = new URL(`${BASE_URL}/trending/all/day`);
         url.searchParams.append('api_key', API_KEY);
         url.searchParams.append('language', 'en-US');
-        const res  = await fetch(url);
+        const res = await fetch(url);
         const data = await res.json();
-        if (!cancelled) {
-          setItems(
-            (data.results ?? [])
-              .filter(i => i.backdrop_path && (i.title || i.name) && i.overview)
-              .slice(0, 6)
-          );
-        }
-      } catch { /* silently ignore */ }
-      finally  { if (!cancelled) setLoading(false); }
+        const valid = (data.results ?? [])
+          .filter(i => i.backdrop_path && (i.media_type === 'movie' || i.media_type === 'tv'))
+          .slice(0, 8);
+        if (alive) setItems(valid);
+      } catch (e) {
+        console.error('Hero fetch error:', e);
+      } finally {
+        if (alive) setLoading(false);
+      }
     })();
-    return () => { cancelled = true; };
+    return () => { alive = false; };
   }, []);
 
   return { items, loading };
@@ -52,212 +43,309 @@ const useTrending = () => {
 export default function HeroBanner() {
   const { items, loading } = useTrending();
   const [active, setActive] = useState(0);
-  const [fade,   setFade]   = useState(true);
+  const [fade, setFade] = useState(true);
   const [barKey, setBarKey] = useState(0);
-  const navigate = useNavigate();
+  const [trailerKey, setTrailerKey] = useState(null);
+  const [trailerLoading, setTrailerLoading] = useState(false);
 
-  const goTo = useCallback((next) => {
+  const bgRef = useRef(null);
+  const navigate = useNavigate();
+  const { watchlistIds, toggleWatchlist, ready } = useWatchlist();
+
+  // Lightweight scroll-driven parallax for background image only
+  useEffect(() => {
+    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced) return;
+
+    let rafId = null;
+    const onScroll = () => {
+      if (rafId) return;
+      rafId = requestAnimationFrame(() => {
+        rafId = null;
+        if (bgRef.current) {
+          const y = Math.min(window.scrollY * 0.22, 130);
+          bgRef.current.style.transform = `translate3d(0, ${y}px, 0)`;
+        }
+      });
+    };
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      if (rafId) cancelAnimationFrame(rafId);
+    };
+  }, []);
+
+  const goTo = useCallback((idx) => {
     setFade(false);
     setTimeout(() => {
-      setActive(typeof next === 'function' ? next : () => next);
-      setFade(true);
+      setActive(idx);
       setBarKey(k => k + 1);
-    }, 300);
+      setFade(true);
+    }, 240);
   }, []);
 
   useEffect(() => {
-    if (items.length < 2) return;
-    const id = setInterval(() => goTo(prev => (prev + 1) % items.length), INTERVAL);
+    if (items.length < 2 || trailerKey) return;
+    const id = setInterval(() => {
+      goTo((active + 1) % items.length);
+    }, INTERVAL);
     return () => clearInterval(id);
-  }, [items.length, goTo, barKey]);
+  }, [active, items.length, goTo, trailerKey]);
+
+  const handleOpenTrailer = async (item) => {
+    if (!item?.id) return;
+    setTrailerLoading(true);
+    try {
+      const mediaType = item.media_type === 'tv' ? 'tv' : 'movie';
+      const res = await fetch(`${BASE_URL}/${mediaType}/${item.id}/videos?api_key=${API_KEY}`);
+      const data = await res.json();
+      const yt = (data.results ?? []).find(v => v.site === 'YouTube' && (v.type === 'Trailer' || v.type === 'Teaser'));
+      if (yt?.key) {
+        setTrailerKey(yt.key);
+      } else {
+        navigate(toDetailPath(mediaType, item.id, item.title || item.name));
+      }
+    } catch {
+      // Fallback to detail page
+    } finally {
+      setTrailerLoading(false);
+    }
+  };
 
   if (loading) {
     return (
-      <div className="relative w-full h-[72vh] md:h-screen overflow-hidden bg-[#0a0c12]">
-        {/* Ambient backdrop shimmer */}
-        <div className="absolute inset-0 bg-gradient-to-r from-[#0a0c12] via-[#121826] to-[#0a0c12] opacity-70 animate-pulse" />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#0a0c12] via-transparent to-black/35" />
-
-        {/* Skeleton content block */}
-        <div className="relative z-10 h-full flex flex-col justify-end md:justify-center px-6 md:px-14 pb-20 md:pb-16 max-w-2xl">
-          <div className="w-24 h-7 rounded-full bg-white/[0.08] mb-4 animate-pulse" />
-          <div className="space-y-3 mb-5">
-            <div className="h-10 md:h-12 w-[85%] rounded-lg bg-white/[0.09] animate-pulse" />
-            <div className="h-10 md:h-12 w-[65%] rounded-lg bg-white/[0.08] animate-pulse" />
-          </div>
-          <div className="flex gap-2 mb-6">
-            <div className="h-4 w-20 rounded-full bg-white/[0.08] animate-pulse" />
-            <div className="h-4 w-16 rounded-full bg-white/[0.07] animate-pulse" />
-            <div className="h-4 w-24 rounded-full bg-white/[0.07] animate-pulse" />
-          </div>
-          <div className="space-y-2 mb-7 hidden sm:block">
-            <div className="h-3.5 w-full rounded bg-white/[0.06] animate-pulse" />
-            <div className="h-3.5 w-[92%] rounded bg-white/[0.06] animate-pulse" />
-            <div className="h-3.5 w-[78%] rounded bg-white/[0.06] animate-pulse" />
-          </div>
-          <div className="flex items-center gap-3">
-            <div className="h-11 w-36 rounded-full bg-white/[0.12] animate-pulse" />
-            <div className="h-11 w-32 rounded-full bg-white/[0.09] animate-pulse" />
-          </div>
-        </div>
-
-        {/* Subtle loading label */}
-        <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-20">
-          <p className="text-[10px] uppercase tracking-[0.22em] text-gray-500 font-semibold">Loading Highlights</p>
-        </div>
+      <div className="w-full h-[80vh] md:h-[88vh] bg-[#15161B] relative overflow-hidden">
+        <div className="absolute inset-0 bg-gradient-to-t from-[#15161B] via-[#1C1E26]/40 to-[#15161B]" />
       </div>
     );
   }
+
   if (!items.length) return null;
 
-  const item    = items[active];
-  const isTV    = item.media_type === 'tv';
-  const title   = item.title  || item.name;
-  const year    = (item.release_date || item.first_air_date || '').slice(0, 4);
-  const rating  = item.vote_average > 0 ? item.vote_average.toFixed(1) : null;
-  const votes   = item.vote_count > 999
-    ? `${(item.vote_count / 1000).toFixed(1)}k`
-    : item.vote_count;
-  const genres  = (item.genre_ids ?? []).slice(0, 3).map(id => GENRE_MAP[id]).filter(Boolean);
-  const overview = (item.overview ?? '').slice(0, 220) + ((item.overview ?? '').length > 220 ? '…' : '');
+  const item = items[active];
+  const isTV = item.media_type === 'tv';
+  const title = item.title || item.name;
+  const year = (item.release_date || item.first_air_date)?.slice(0, 4);
+  const rating = item.vote_average ? item.vote_average.toFixed(1) : null;
+  const overview = item.overview?.length > 180 ? `${item.overview.slice(0, 180).trim()}…` : item.overview;
+  const inWatchlist = ready && watchlistIds.has(String(item.id));
+  const rankLabel = String(active + 1).padStart(2, '0');
 
-  const handlePlay = () => navigate(toDetailPath(isTV ? 'tv' : 'movie', item.id, title));
+  const handlePlay = () => {
+    navigate(toDetailPath(isTV ? 'tv' : 'movie', item.id, title));
+  };
+
+  const handleWatchlist = () => {
+    toggleWatchlist({
+      mediaId: item.id,
+      type: isTV ? 'tv' : 'movie',
+      title,
+      poster_path: item.poster_path || null,
+      vote_average: item.vote_average || 0,
+      release_date: item.release_date || item.first_air_date || null,
+    });
+  };
+
+  const upNextItems = [1, 2, 3].map(offset => {
+    const idx = (active + offset) % items.length;
+    return { item: items[idx], idx };
+  });
 
   return (
-    <div className="relative w-full h-[72vh] md:h-screen overflow-hidden bg-black select-none">
-
-      {/* ── Backdrop ─────────────────────────── */}
-      <div className={`absolute inset-0 transition-opacity duration-500 ${fade ? 'opacity-100' : 'opacity-0'}`}>
+    <section className="relative w-full h-[82vh] md:h-[88vh] min-h-[540px] max-h-[860px] overflow-hidden select-none bg-[#15161B]">
+      {/* ── Parallax Backdrop Artwork ── */}
+      <div
+        ref={bgRef}
+        className={`absolute inset-x-0 -top-8 bottom-0 transition-opacity duration-500 will-change-transform ${fade ? 'opacity-100' : 'opacity-0'}`}
+      >
         <img
           src={`${BACKDROP}${item.backdrop_path}`}
           alt={title}
-          loading="lazy"
           className="w-full h-full object-cover object-center"
         />
-        {/* Cinematic overlays */}
-        <div className="absolute inset-0 bg-gradient-to-r from-black via-black/70 to-transparent" />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#0a0c12] via-transparent to-black/30" />
-        <div className="absolute inset-y-0 left-0 w-1/2 bg-gradient-to-r from-black/60 to-transparent" />
       </div>
 
-      {/* ── Content ──────────────────────────── */}
-      <div className={`relative z-10 h-full flex flex-col justify-end md:justify-center px-6 md:px-14 pb-20 md:pb-16 max-w-2xl transition-opacity duration-500 ${fade ? 'opacity-100' : 'opacity-0'}`}>
+      {/* ── Cinematic Gradients blending into #15161B ── */}
+      <div className="absolute inset-0 bg-gradient-to-t from-[#15161B] via-[#15161B]/45 to-[#15161B]/30 pointer-events-none" />
+      <div className="absolute inset-0 bg-gradient-to-r from-[#15161B]/95 via-[#15161B]/50 to-transparent pointer-events-none" />
 
-        {/* Live badge + type label */}
-        <div className="flex items-center gap-3 mb-4">
-          <span className="inline-flex items-center gap-1.5 bg-[#55f992]/15 border border-[#55f992]/40 text-[#55f992] text-[11px] font-bold px-3 py-1 rounded-full uppercase tracking-widest shadow-sm shadow-[#55f992]/20">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#55f992] animate-pulse" />
-            Trending
-          </span>
-          <span className="text-gray-400 text-[11px] font-semibold uppercase tracking-widest">
-            {isTV ? 'TV Series' : 'Movie'}
-          </span>
-        </div>
-
-        {/* Title */}
-        <h2 className="text-4xl md:text-5xl lg:text-[3.25rem] font-black text-white leading-[1.05] tracking-tight mb-3 drop-shadow-[0_2px_20px_rgba(0,0,0,0.8)]">
-          {title}
-        </h2>
-
-        {/* Meta: rating + year + genres */}
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mb-5">
-          {rating && (
-            <span className="flex items-center gap-1.5 text-yellow-400 font-bold text-sm">
-              <FaStar className="text-yellow-400 text-xs" />
-              {rating}
-              <span className="text-gray-500 font-normal text-xs">({votes})</span>
-            </span>
-          )}
-          {year && (
-            <span className="flex items-center gap-1.5 text-gray-400 text-sm">
-              <BiCalendar className="text-gray-500 text-xs" />
-              {year}
-            </span>
-          )}
-          {genres.length > 0 && (
-            <div className="flex flex-wrap gap-1.5">
-              {genres.map(g => (
-                <span key={g} className="text-[11px] font-semibold text-gray-300 bg-white/[0.09] border border-white/[0.12] px-2.5 py-0.5 rounded-full">
-                  {g}
-                </span>
+      {/* ── Foreground Content Container ── */}
+      <div className="relative z-10 max-w-[1600px] mx-auto h-full px-6 sm:px-10 pt-24 pb-12 md:pb-16 flex flex-col justify-end lg:flex-row lg:items-end lg:justify-between gap-8">
+        {/* Left: Slide Bars, Meta, Title, Overview, Actions */}
+        <div className={`max-w-xl transition-opacity duration-300 ${fade ? 'opacity-100' : 'opacity-0'}`}>
+          {/* Slide progress bars */}
+          {items.length > 1 && (
+            <div className="flex items-center gap-1.5 mb-5">
+              {items.map((_, i) => (
+                <button
+                  key={i}
+                  onClick={() => { if (i !== active) goTo(i); }}
+                  aria-label={`Slide ${i + 1}`}
+                  className="relative h-[3px] w-7 rounded-full overflow-hidden bg-white/20 hover:bg-white/35 transition-colors"
+                >
+                  {i === active && (
+                    <span
+                      key={barKey}
+                      className="absolute inset-y-0 left-0 bg-[#F5F5F5] rounded-full"
+                      style={{ animation: `heroFill ${INTERVAL}ms linear forwards` }}
+                    />
+                  )}
+                </button>
               ))}
             </div>
           )}
-        </div>
 
-        {/* Overview */}
-        {overview && (
-          <p className="text-gray-300/85 text-sm leading-relaxed mb-7 max-w-lg hidden sm:block">
-            {overview}
-          </p>
-        )}
+          {/* Trending Label */}
+          <div className="flex items-center gap-2.5 mb-3">
+            <span className="w-5 h-[1.5px] bg-[#5FCB87]" />
+            <span className="text-[11px] font-bold tracking-[0.22em] uppercase text-[#969696]">
+              TRENDING TODAY <span className="text-white/30 mx-1">/</span> <span className="text-[#F5F5F5]">NO. {rankLabel}</span>
+            </span>
+          </div>
 
-        {/* CTA buttons */}
-        <div className="flex items-center gap-3">
-          <button
-            onClick={handlePlay}
-            className="flex items-center gap-2.5 bg-[#55f992] hover:bg-[#43e680] text-black font-bold px-7 py-3 rounded-full transition-all duration-200 hover:scale-105 shadow-lg shadow-[#55f992]/30 text-sm"
-          >
-            <FaPlay className="text-xs" />
-            Play Now
-          </button>
-          <button
-            onClick={handlePlay}
-            className="flex items-center gap-2 bg-white/[0.1] hover:bg-[#55f992]/15 hover:border-[#55f992]/40 hover:text-[#55f992] backdrop-blur border border-white/[0.15] text-white font-semibold px-6 py-3 rounded-full transition-all duration-200 text-sm"
-          >
-            <FaInfoCircle className="text-sm" />
-            <span className="hidden sm:inline">More Info</span>
-            <span className="sm:hidden">Details</span>
-          </button>
-        </div>
-      </div>
+          {/* Title */}
+          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-black text-[#F5F5F5] leading-[1.03] tracking-tight mb-3.5 drop-shadow-sm">
+            {title}
+          </h1>
 
-      {/* ── Progress indicator pills ─────────── */}
-      {items.length > 1 && (
-        <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-20 flex items-center gap-2">
-          {items.map((_, i) => (
+          {/* Meta */}
+          <div className="flex flex-wrap items-center gap-2.5 text-xs font-semibold text-[#969696] mb-4">
+            {rating && (
+              <span className="flex items-center gap-1 text-[#F5F5F5]">
+                <FaStar className="text-[#5FCB87] text-[11px]" />
+                {rating}
+              </span>
+            )}
+            {year && (
+              <>
+                <span className="text-white/25">·</span>
+                <span>{year}</span>
+              </>
+            )}
+            <span className="text-white/25">·</span>
+            <span>{isTV ? 'Series' : 'Film'}</span>
+          </div>
+
+          {/* Description */}
+          {overview && (
+            <p className="text-[#969696] text-sm leading-relaxed mb-6 line-clamp-3">
+              {overview}
+            </p>
+          )}
+
+          {/* Action Buttons */}
+          <div className="flex flex-wrap items-center gap-2.5">
             <button
-              key={i}
-              onClick={() => { if (i !== active) goTo(i); }}
-              aria-label={`Slide ${i + 1}`}
-              className="relative overflow-hidden rounded-full transition-all duration-300"
-              style={{ width: i === active ? 28 : 8, height: 8 }}
+              onClick={handlePlay}
+              className="flex items-center gap-2 bg-[#F5F5F5] hover:bg-[#84EFAB] text-[#15161B] font-bold px-6 py-2.5 rounded-full text-sm transition-colors duration-200"
             >
-              <span className="absolute inset-0 rounded-full bg-gray-600/50" />
-              {i === active ? (
-                <span
-                  key={barKey}
-                  className="absolute inset-y-0 left-0 rounded-full bg-[#55f992]"
-                  style={{ animation: `fillBar ${INTERVAL}ms linear forwards` }}
-                />
-              ) : (
-                <span className="absolute inset-0 rounded-full bg-gray-500/50 hover:bg-gray-400/60 transition-colors" />
-              )}
+              <FaPlay className="text-[11px]" />
+              <span>Play</span>
             </button>
-          ))}
-        </div>
-      )}
 
-      {/* ── Thumbnail strip (desktop only) ───── */}
-      {items.length > 1 && (
-        <div className="absolute bottom-6 right-6 z-20 hidden lg:flex gap-2">
-          {items.map((it, i) => (
             <button
-              key={it.id}
-              onClick={() => { if (i !== active) goTo(i); }}
-              className={`relative w-[80px] h-[50px] rounded-lg overflow-hidden ring-1 transition-all duration-200 ${
-                i === active
-                  ? 'ring-[#55f992] scale-105 opacity-100'
-                  : 'ring-white/10 opacity-45 hover:opacity-75'
+              onClick={handlePlay}
+              className="flex items-center gap-1.5 bg-white/[0.08] hover:bg-white/[0.14] border border-white/[0.12] text-[#F5F5F5] font-semibold px-5 py-2.5 rounded-full text-sm transition-colors duration-200 backdrop-blur-md"
+            >
+              <span>Details</span>
+              <FiArrowUpRight className="text-sm text-[#969696]" />
+            </button>
+
+            <button
+              onClick={handleWatchlist}
+              title={inWatchlist ? 'Remove from Library' : 'Add to Library'}
+              className={`w-10 h-10 rounded-full flex items-center justify-center border transition-colors duration-200 backdrop-blur-md ${
+                inWatchlist
+                  ? 'bg-[#5FCB87]/20 border-[#5FCB87]/50 text-[#5FCB87]'
+                  : 'bg-white/[0.08] hover:bg-white/[0.14] border-white/[0.12] text-[#F5F5F5]'
               }`}
             >
-              <img src={`${BACKDROP_THUMB}${it.backdrop_path}`} loading="lazy" alt="" className="w-full h-full object-cover" />
+              {inWatchlist ? <FaCheck className="text-xs" /> : <FaPlus className="text-xs" />}
             </button>
-          ))}
+
+            <button
+              onClick={() => handleOpenTrailer(item)}
+              disabled={trailerLoading}
+              className="flex items-center gap-2 bg-white/[0.08] hover:bg-white/[0.14] border border-white/[0.12] text-[#F5F5F5] font-semibold px-5 py-2.5 rounded-full text-sm transition-colors duration-200 backdrop-blur-md"
+            >
+              <FaFilm className="text-xs text-[#969696]" />
+              <span>{trailerLoading ? 'Loading…' : 'Trailer'}</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Right: Up Next Preview List */}
+        {items.length > 3 && (
+          <div className="hidden lg:flex flex-col gap-2 w-[265px] shrink-0">
+            <span className="text-[10px] font-bold tracking-[0.22em] uppercase text-[#969696] mb-1">
+              UP NEXT
+            </span>
+            {upNextItems.map(({ item: nextItem, idx }) => {
+              const nextTitle = nextItem.title || nextItem.name;
+              const nextNo = String(idx + 1).padStart(2, '0');
+              return (
+                <button
+                  key={nextItem.id}
+                  onClick={() => goTo(idx)}
+                  className="group flex items-center gap-3 p-1.5 rounded-xl bg-[#1C1E26]/70 hover:bg-[#1C1E26] border border-white/[0.07] hover:border-white/[0.16] backdrop-blur-md text-left transition-colors duration-200"
+                >
+                  <div className="w-20 aspect-video rounded-lg overflow-hidden shrink-0 bg-[#15161B]">
+                    <img
+                      src={`${THUMB}${nextItem.backdrop_path}`}
+                      alt={nextTitle}
+                      className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.04]"
+                    />
+                  </div>
+                  <div className="min-w-0 pr-2">
+                    <div className="text-[10px] font-bold text-[#969696] tracking-wider uppercase">
+                      No. {nextNo}
+                    </div>
+                    <div className="text-xs font-semibold text-[#F5F5F5] line-clamp-1">
+                      {nextTitle}
+                    </div>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      {/* Inline Trailer Modal */}
+      {trailerKey && (
+        <div
+          className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4"
+          onClick={() => setTrailerKey(null)}
+        >
+          <div
+            className="relative w-full max-w-4xl aspect-video bg-[#15161B] rounded-2xl overflow-hidden border border-white/10 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              onClick={() => setTrailerKey(null)}
+              className="absolute top-3 right-3 z-10 w-9 h-9 rounded-full bg-black/70 text-[#F5F5F5] hover:text-[#5FCB87] flex items-center justify-center border border-white/10"
+              aria-label="Close trailer"
+            >
+              <FaTimes />
+            </button>
+            <iframe
+              src={`https://www.youtube.com/embed/${trailerKey}?autoplay=1&rel=0`}
+              title="Trailer"
+              allow="autoplay; encrypted-media; fullscreen"
+              allowFullScreen
+              className="w-full h-full border-0"
+            />
+          </div>
         </div>
       )}
 
-      <style>{`@keyframes fillBar { from { width:0% } to { width:100% } }`}</style>
-    </div>
+      <style>{`
+        @keyframes heroFill {
+          from { width: 0%; }
+          to   { width: 100%; }
+        }
+      `}</style>
+    </section>
   );
 }
