@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toDetailPath } from './urlUtils';
 import { FaPlay, FaStar, FaPlus, FaCheck, FaFilm, FaTimes } from 'react-icons/fa';
@@ -48,33 +48,8 @@ export default function HeroBanner() {
   const [trailerKey, setTrailerKey] = useState(null);
   const [trailerLoading, setTrailerLoading] = useState(false);
 
-  const bgRef = useRef(null);
   const navigate = useNavigate();
   const { watchlistIds, toggleWatchlist, ready } = useWatchlist();
-
-  // Lightweight scroll-driven parallax for background image only
-  useEffect(() => {
-    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (prefersReduced) return;
-
-    let rafId = null;
-    const onScroll = () => {
-      if (rafId) return;
-      rafId = requestAnimationFrame(() => {
-        rafId = null;
-        if (bgRef.current) {
-          const y = Math.min(window.scrollY * 0.22, 130);
-          bgRef.current.style.transform = `translate3d(0, ${y}px, 0)`;
-        }
-      });
-    };
-
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => {
-      window.removeEventListener('scroll', onScroll);
-      if (rafId) cancelAnimationFrame(rafId);
-    };
-  }, []);
 
   const goTo = useCallback((idx) => {
     setFade(false);
@@ -154,15 +129,15 @@ export default function HeroBanner() {
 
   return (
     <section className="relative w-full h-[82vh] md:h-[88vh] min-h-[540px] max-h-[860px] overflow-hidden select-none bg-[#15161B]">
-      {/* ── Parallax Backdrop Artwork ── */}
+      {/* ── Slow Descale Backdrop Artwork ── */}
       <div
-        ref={bgRef}
-        className={`absolute inset-x-0 -top-8 bottom-0 transition-opacity duration-500 will-change-transform ${fade ? 'opacity-100' : 'opacity-0'}`}
+        className={`absolute inset-0 transition-opacity duration-500 ${fade ? 'opacity-100' : 'opacity-0'}`}
       >
         <img
+          key={barKey}
           src={`${BACKDROP}${item.backdrop_path}`}
           alt={title}
-          className="w-full h-full object-cover object-center"
+          className="w-full h-full object-cover object-center hero-descale will-change-transform"
         />
       </div>
 
@@ -344,6 +319,13 @@ export default function HeroBanner() {
         @keyframes heroFill {
           from { width: 0%; }
           to   { width: 100%; }
+        }
+        @keyframes heroDescale {
+          from { transform: scale(1.08); }
+          to   { transform: scale(1); }
+        }
+        .hero-descale {
+          animation: heroDescale ${INTERVAL}ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
         }
       `}</style>
     </section>
