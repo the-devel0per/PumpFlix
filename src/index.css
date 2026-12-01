@@ -15,12 +15,17 @@
   --motion-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-html, body {
+html {
   background-color: #15161B;
   color: #F5F5F5;
-  overflow-x: hidden;
+  overflow-x: clip;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  background-color: #15161B;
+  color: #F5F5F5;
 }
 
 #root {
