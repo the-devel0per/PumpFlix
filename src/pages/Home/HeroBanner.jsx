@@ -134,7 +134,7 @@ export default function HeroBanner() {
   });
 
   return (
-    <section className="relative w-full h-[82vh] md:h-[88vh] min-h-[540px] max-h-[860px] overflow-hidden select-none bg-[#15161B]">
+    <section className="relative w-full h-[78vh] sm:h-[82vh] md:h-[88vh] min-h-[480px] max-h-[860px] overflow-hidden select-none bg-[#15161B]">
       {/* ── Slow Descale Backdrop Artwork ── */}
       <div
         className={`absolute inset-0 transition-opacity duration-500 ${fade ? 'opacity-100' : 'opacity-0'}`}
@@ -143,6 +143,8 @@ export default function HeroBanner() {
           key={barKey}
           src={`${BACKDROP}${item.backdrop_path}`}
           alt={title}
+          fetchPriority="high"
+          decoding="async"
           className="w-full h-full object-cover object-center hero-descale will-change-transform"
         />
       </div>
@@ -186,7 +188,7 @@ export default function HeroBanner() {
           </div>
 
           {/* Title */}
-          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-black text-[#F5F5F5] leading-[1.03] tracking-tight mb-3.5 drop-shadow-sm">
+          <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black text-[#F5F5F5] leading-[1.03] tracking-tight mb-3.5 drop-shadow-sm">
             {title}
           </h1>
 

@@ -50,7 +50,7 @@ function MovieCard({ item, mediaType, badgeText, matchPercent, onClick }) {
           onClick?.();
         }
       }}
-      className="group w-[260px] sm:w-[295px] shrink-0 cursor-pointer focus:outline-none"
+      className="group w-[240px] sm:w-[275px] md:w-[295px] shrink-0 cursor-pointer focus:outline-none"
     >
       {/* Fixed outer container — NEVER scales or shifts */}
       <div className="relative w-full aspect-video rounded-xl overflow-hidden bg-[#1C1E26] border border-white/[0.08]">
@@ -59,6 +59,7 @@ function MovieCard({ item, mediaType, badgeText, matchPercent, onClick }) {
           src={imageSrc}
           alt={title}
           loading="lazy"
+          decoding="async"
           className="w-full h-full object-cover transition-transform duration-[380ms] ease-out group-hover:scale-[1.04]"
         />
 

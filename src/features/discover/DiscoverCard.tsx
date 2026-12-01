@@ -5,7 +5,7 @@ import { DiscoverMediaItem } from './discoverTypes';
 import { useWatchlist } from '../../context/WatchlistContext';
 import { toDetailPath } from '../../pages/Home/urlUtils';
 
-const POSTER_BASE = 'https://image.tmdb.org/t/p/w500';
+const POSTER_BASE = 'https://image.tmdb.org/t/p/w342';
 const SIXTY_DAYS_MS = 60 * 24 * 60 * 60 * 1000;
 
 interface DiscoverCardProps {
@@ -84,6 +84,7 @@ function DiscoverCard({ item }: DiscoverCardProps) {
           src={item.poster_path ? `${POSTER_BASE}${item.poster_path}` : '/placeholder.svg'}
           alt={title}
           loading="lazy"
+          decoding="async"
           className="w-full h-full object-cover transition-transform duration-[360ms] ease-out group-hover:scale-[1.04]"
         />
 

@@ -16,8 +16,8 @@ import { toDetailPath } from '../urlUtils';
 import DiscoverCard from '../../../features/discover/DiscoverCard';
 import SEO from '../SEO';
 
-const PROFILE_BASE = 'https://image.tmdb.org/t/p/w500';
-const BACKDROP_BASE = 'https://image.tmdb.org/t/p/original';
+const PROFILE_BASE = 'https://image.tmdb.org/t/p/w342';
+const BACKDROP_BASE = 'https://image.tmdb.org/t/p/w1280';
 const PHOTO_ORIGINAL = 'https://image.tmdb.org/t/p/original';
 
 const PROFESSION_MAP = {
@@ -207,12 +207,14 @@ export default function PersonPage() {
       />
 
       {/* ── Cinematic Hero ── */}
-      <section className="relative w-full min-h-[540px] lg:min-h-[640px] flex flex-col justify-between overflow-hidden pt-20">
+      <section className="relative w-full min-h-[420px] sm:min-h-[540px] lg:min-h-[640px] flex flex-col justify-between overflow-hidden pt-20">
         {/* Atmospheric Backdrop */}
         {featuredWork?.backdrop_path ? (
           <img
             src={`${BACKDROP_BASE}${featuredWork.backdrop_path}`}
             alt={featuredWork.title || featuredWork.name}
+            fetchPriority="high"
+            decoding="async"
             className="absolute inset-0 w-full h-full object-cover object-center opacity-35"
           />
         ) : (
@@ -260,7 +262,7 @@ export default function PersonPage() {
         {/* Hero Profile Composition */}
         <div className="relative z-10 max-w-[1800px] w-full mx-auto px-4 sm:px-8 lg:px-12 xl:px-[74px] py-10 flex flex-col md:flex-row items-start md:items-end gap-8">
           {/* Portrait */}
-          <div className="w-[180px] sm:w-[220px] lg:w-[240px] h-[250px] sm:h-[300px] lg:h-[330px] rounded-2xl overflow-hidden bg-[#111216] border border-white/[0.12] shadow-2xl shrink-0">
+          <div className="w-[150px] sm:w-[210px] lg:w-[240px] h-[215px] sm:h-[295px] lg:h-[330px] rounded-2xl overflow-hidden bg-[#111216] border border-white/[0.12] shadow-2xl shrink-0">
             {person.profile_path ? (
               <img
                 src={`${PROFILE_BASE}${person.profile_path}`}
@@ -288,7 +290,7 @@ export default function PersonPage() {
               )}
             </div>
 
-            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-black tracking-tight text-[#F5F5F5] leading-[1.05] mb-4">
+            <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black tracking-tight text-[#F5F5F5] leading-[1.05] mb-4">
               {person.name}
             </h1>
 

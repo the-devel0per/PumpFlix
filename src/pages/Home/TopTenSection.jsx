@@ -129,12 +129,12 @@ export default function TopTenSection({ onSelect }) {
         {items.map((item, idx) => (
           <div
             key={`${item.media_type}-${item.id}`}
-            className="relative flex items-end shrink-0 pl-10 sm:pl-12"
+            className="relative flex items-end shrink-0 pl-8 sm:pl-12"
           >
             {/* Oversized outlined rank number behind the poster */}
             <span
               aria-hidden="true"
-              className="rank-outline absolute left-0 bottom-[-10px] z-0 font-black leading-[0.82] tracking-tighter text-[110px] sm:text-[135px] pointer-events-none"
+              className="rank-outline absolute left-0 bottom-[-8px] z-0 font-black leading-[0.82] tracking-tighter text-[92px] sm:text-[120px] lg:text-[135px] pointer-events-none"
             >
               {idx + 1}
             </span>

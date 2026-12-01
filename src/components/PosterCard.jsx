@@ -1,7 +1,7 @@
 import { memo, useRef, useState, useCallback, useEffect } from 'react';
 import PropTypes from 'prop-types';
 
-const POSTER_BASE = 'https://image.tmdb.org/t/p/w500';
+const POSTER_BASE = 'https://image.tmdb.org/t/p/w342';
 
 function PosterCard({ item, onClick }) {
   const cardRef = useRef(null);
@@ -56,6 +56,7 @@ function PosterCard({ item, onClick }) {
         src={poster}
         alt={title}
         loading="lazy"
+        decoding="async"
         className="w-full h-full object-cover"
       />
     </div>

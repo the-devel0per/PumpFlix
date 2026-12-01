@@ -18,6 +18,7 @@
 html, body {
   background-color: #15161B;
   color: #F5F5F5;
+  overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }

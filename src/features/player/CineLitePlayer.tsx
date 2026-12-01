@@ -176,7 +176,7 @@ function CineLitePlayer({
           )}
 
           {/* Documented CineLite quality options */}
-          <div className="flex items-center gap-1 bg-[#1C1E26] border border-white/[0.08] rounded-lg p-0.5">
+          <div className="flex flex-wrap items-center gap-1 bg-[#1C1E26] border border-white/[0.08] rounded-lg p-0.5">
             {SUPPORTED_QUALITIES.map((q) => (
               <button
                 key={q}

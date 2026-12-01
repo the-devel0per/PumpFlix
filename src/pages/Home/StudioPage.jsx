@@ -9,8 +9,8 @@ import DiscoverSkeleton from '../../features/discover/DiscoverSkeleton';
 import DiscoverPagination from '../../features/discover/DiscoverPagination';
 import SEO from './SEO';
 
-const LOGO_BASE = 'https://image.tmdb.org/t/p/w500';
-const BACKDROP_BASE = 'https://image.tmdb.org/t/p/original';
+const LOGO_BASE = 'https://image.tmdb.org/t/p/w300';
+const BACKDROP_BASE = 'https://image.tmdb.org/t/p/w1280';
 
 export default function StudioPage() {
   const { kind = 'network', id } = useParams();
@@ -120,11 +120,13 @@ export default function StudioPage() {
       />
 
       {/* ── Cinematic Hero ── */}
-      <section className="relative w-full min-h-[460px] lg:min-h-[540px] flex flex-col justify-between overflow-hidden pt-20">
+      <section className="relative w-full min-h-[400px] sm:min-h-[460px] lg:min-h-[540px] flex flex-col justify-between overflow-hidden pt-20">
         {featuredRelease?.backdrop_path ? (
           <img
             src={`${BACKDROP_BASE}${featuredRelease.backdrop_path}`}
             alt={featuredRelease.title || featuredRelease.name}
+            fetchPriority="high"
+            decoding="async"
             className="absolute inset-0 w-full h-full object-cover object-center opacity-30"
           />
         ) : (
