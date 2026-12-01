@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { fetchSearchCatalog, ICONIC_STUDIOS } from '../../pages/Home/Fetcher';
+import { toSlug } from '../../pages/Home/urlUtils';
 import SEO from '../../pages/Home/SEO';
 import SearchHero from './SearchHero';
 import TrendingPeople from './TrendingPeople';
@@ -11,6 +12,7 @@ import { StudioItem } from './StudioCard';
 const DEBOUNCE_MS = 300;
 
 export default function SearchPage() {
+  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const initialQuery = searchParams.get('q') || '';
@@ -123,13 +125,9 @@ export default function SearchPage() {
   };
 
   const handleSelectStudio = (studio: StudioItem) => {
-    setInputValue('');
-    setDebouncedQuery('');
-    setActiveStudio(studio);
-    setFilter('all');
-    setPage(1);
-    syncUrl('', 'all', studio, 1);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    navigate(`/studio/${studio.kind}/${studio.tmdbId}/${toSlug(studio.name)}`, {
+      state: { from: '/search' },
+    });
   };
 
   const handleFilterChange = (nextFilter: SearchFilterType) => {

@@ -302,7 +302,7 @@ export const fetchPersonDetails = async (personId) => {
     const url = new URL(`${BASE_URL}/person/${personId}`);
     url.searchParams.append('api_key', API_KEY);
     url.searchParams.append('language', 'en-US');
-    url.searchParams.append('append_to_response', 'combined_credits');
+    url.searchParams.append('append_to_response', 'combined_credits,images');
 
     const response = await fetch(url);
 
@@ -648,6 +648,97 @@ export const fetchSearchCatalog = async ({
     totalResults: data.total_results || results.length,
   };
 };
+
+// ── Studio / Network Profile Helpers ──────────────────────────────────────────
+export const fetchStudioDetails = async (kind, id, signal) => {
+  const isNetwork = kind === 'network';
+  const endpoint = isNetwork ? `/network/${id}` : `/company/${id}`;
+  const imgEndpoint = isNetwork ? `/network/${id}/images` : `/company/${id}/images`;
+
+  const [detailRes, imgRes] = await Promise.all([
+    fetch(`${BASE_URL}${endpoint}?api_key=${API_KEY}`, { signal }),
+    fetch(`${BASE_URL}${imgEndpoint}?api_key=${API_KEY}`, { signal }),
+  ]);
+
+  if (!detailRes.ok) {
+    throw new Error('Failed to load studio or network details');
+  }
+
+  const detail = await detailRes.json();
+  let logoPath = detail.logo_path || null;
+
+  if (imgRes.ok) {
+    const imgData = await imgRes.json();
+    if (imgData.logos?.[0]?.file_path) {
+      logoPath = imgData.logos[0].file_path;
+    }
+  }
+
+  return {
+    ...detail,
+    kind: isNetwork ? 'network' : 'company',
+    logoPath,
+  };
+};
+
+export const fetchStudioCatalog = async ({
+  kind,
+  id,
+  mediaFilter = 'all',
+  sortBy = 'popularity.desc',
+  page = 1,
+  signal,
+}) => {
+  const safePage = Math.max(1, Math.min(500, Math.floor(page)));
+  const isNetwork = kind === 'network';
+
+  const queryOne = async (mediaType) => {
+    const url = new URL(`${BASE_URL}/discover/${mediaType}`);
+    url.searchParams.set('api_key', API_KEY);
+    url.searchParams.set('language', 'en-US');
+    url.searchParams.set('page', String(safePage));
+    url.searchParams.set('sort_by', mapSortParam(sortBy, mediaType));
+    if (sortBy === 'vote_average.desc') {
+      url.searchParams.set('vote_count.gte', '100');
+    }
+    if (isNetwork) {
+      url.searchParams.set('with_networks', String(id));
+    } else {
+      url.searchParams.set('with_companies', String(id));
+    }
+
+    const res = await fetch(url, { signal });
+    if (!res.ok) return { results: [], totalPages: 1, totalResults: 0 };
+    const data = await res.json();
+    return {
+      results: (data.results || []).filter((i) => i.poster_path).map((i) => ({ ...i, media_type: mediaType })),
+      totalPages: Math.min(500, data.total_pages || 1),
+      totalResults: data.total_results || 0,
+    };
+  };
+
+  if (isNetwork) {
+    // TMDB networks only index TV shows
+    return queryOne('tv');
+  }
+
+  if (mediaFilter === 'movie') return queryOne('movie');
+  if (mediaFilter === 'tv') return queryOne('tv');
+
+  const [mRes, tRes] = await Promise.all([queryOne('movie'), queryOne('tv')]);
+  const combined = [];
+  const maxLen = Math.max(mRes.results.length, tRes.results.length);
+  for (let i = 0; i < maxLen; i++) {
+    if (mRes.results[i]) combined.push(mRes.results[i]);
+    if (tRes.results[i]) combined.push(tRes.results[i]);
+  }
+  return {
+    results: combined.slice(0, 24),
+    totalPages: Math.min(500, Math.max(mRes.totalPages, tRes.totalPages)),
+    totalResults: mRes.totalResults + tRes.totalResults,
+  };
+};
+
 
 
 

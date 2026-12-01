@@ -12,6 +12,7 @@ import WatchlistPage from './pages/Home/WatchlistPage';
 import PersonPage from './pages/Home/Person/PersonPage';
 import WatchPage from './pages/Home/WatchPage';
 import DiscoverPage from './features/discover/DiscoverPage';
+import StudioPage from './pages/Home/StudioPage';
 
 function App() {
   return (
@@ -30,6 +31,7 @@ function App() {
           <Route path="/series/watch/:slug" element={<TvDetails />} />
           <Route path="/search" element={<SearchPage />} />
           <Route path="/person/:id/:slug" element={<PersonPage />} />
+          <Route path="/studio/:kind/:id/:slug" element={<StudioPage />} />
           <Route path="/watchlist" element={<WatchlistPage />} />
           <Route path="/watch/:type/:id" element={<WatchPage />} />
           {/* Legacy detail URLs (auto-canonicalized in page components) */}
