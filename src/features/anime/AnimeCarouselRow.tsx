@@ -56,16 +56,16 @@ export default function AnimeCarouselRow({
         />
       )}
 
-      <div className="relative max-w-[1600px] mx-auto px-4 sm:px-8">
+      <div className="relative max-w-[1600px] mx-auto px-6 sm:px-10">
         <div className="flex items-end justify-between gap-4 mb-5">
           <div>
-            <div className="text-[11px] font-mono tracking-[0.22em] uppercase text-white/40 mb-1">
+            <div className="text-[10px] font-bold tracking-[0.22em] uppercase text-[#969696] mb-1">
               {numberLabel}
             </div>
-            <h2 className="text-xl sm:text-2xl font-bold text-[#F5F2ED] tracking-tight leading-tight">
+            <h2 className="text-[#F5F5F5] text-2xl sm:text-[26px] font-bold tracking-tight leading-tight">
               {title}
             </h2>
-            <p className="text-xs sm:text-sm text-white/50 mt-0.5">{subtitle}</p>
+            <p className="text-[#969696] text-xs mt-1">{subtitle}</p>
           </div>
 
           <div className="hidden sm:flex items-center gap-2 shrink-0">

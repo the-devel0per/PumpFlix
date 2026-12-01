@@ -83,7 +83,7 @@ export default function AnimeHero({ items, onPlay, onOpenDetails }: AnimeHeroPro
 
   return (
     <section
-      className="relative w-full min-h-[560px] sm:min-h-[620px] lg:h-[78vh] lg:min-h-[650px] lg:max-h-[780px] overflow-hidden bg-[#08090B]"
+      className="relative w-full h-[78vh] sm:h-[82vh] md:h-[88vh] min-h-[480px] max-h-[860px] overflow-hidden select-none bg-[#15161B]"
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
       onFocusCapture={() => setIsPaused(true)}
@@ -109,14 +109,13 @@ export default function AnimeHero({ items, onPlay, onOpenDetails }: AnimeHeroPro
           )}
         </div>
 
-        {/* Cinematic readability overlays */}
-        <div className="absolute inset-0 bg-gradient-to-r from-[#08090B]/95 via-[#08090B]/60 to-[#08090B]/20 pointer-events-none" />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#08090B] via-[#08090B]/35 to-transparent pointer-events-none" />
-        <div className="absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-[#08090B]/75 to-transparent pointer-events-none" />
+        {/* Cinematic gradients blending seamlessly into #15161B */}
+        <div className="absolute inset-0 bg-gradient-to-t from-[#15161B] via-[#15161B]/45 to-[#15161B]/30 pointer-events-none" />
+        <div className="absolute inset-0 bg-gradient-to-r from-[#15161B]/95 via-[#15161B]/50 to-transparent pointer-events-none" />
       </div>
 
       {/* Content container */}
-      <div className="relative z-10 max-w-[1600px] mx-auto h-full px-4 sm:px-8 pt-24 sm:pt-28 pb-12 sm:pb-16 flex flex-col justify-end">
+      <div className="relative z-10 max-w-[1600px] mx-auto h-full px-6 sm:px-10 pt-24 pb-12 md:pb-16 flex flex-col justify-end">
         {/* Top carousel progress bars with heroFill animation */}
         <div className="flex items-center gap-1.5 mb-6" role="tablist" aria-label="Hero slides">
           {slides.map((slide, idx) => {
@@ -158,48 +157,48 @@ export default function AnimeHero({ items, onPlay, onOpenDetails }: AnimeHeroPro
               </span>
             </div>
 
-            <h1 className="text-3xl sm:text-5xl lg:text-[54px] font-extrabold tracking-tight text-[#F5F2ED] leading-[1.06] mb-3.5 line-clamp-2">
+            <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black text-[#F5F5F5] leading-[1.03] tracking-tight mb-3.5 line-clamp-2 drop-shadow-sm">
               {current.title}
             </h1>
 
-            <div className="flex flex-wrap items-center gap-2 text-xs sm:text-sm text-white/75 font-medium mb-4">
+            <div className="flex flex-wrap items-center gap-2.5 text-xs font-semibold text-[#969696] mb-4">
               {current.rating !== null && (
                 <>
-                  <span className="inline-flex items-center gap-1.5 text-[#F5F2ED] font-semibold">
-                    <FaStar className="text-amber-400 text-xs" />
+                  <span className="inline-flex items-center gap-1 text-[#F5F5F5]">
+                    <FaStar className="text-[#5FCB87] text-[11px]" />
                     {current.rating.toFixed(1)}
                   </span>
-                  <span className="text-white/30">•</span>
+                  <span className="text-white/25">·</span>
                 </>
               )}
               {current.year && (
                 <>
                   <span>{current.year}</span>
-                  <span className="text-white/30">•</span>
+                  <span className="text-white/25">·</span>
                 </>
               )}
               <span>{typeLabel || formatAnimeTypeLabel(current.format)}</span>
               {current.episodes && (
                 <>
-                  <span className="text-white/30">•</span>
+                  <span className="text-white/25">·</span>
                   <span>{current.episodes} eps</span>
                 </>
               )}
             </div>
 
             {current.synopsis && (
-              <p className="text-sm sm:text-[15px] text-white/70 leading-relaxed line-clamp-3 mb-6 max-w-xl">
+              <p className="text-[#969696] text-sm leading-relaxed line-clamp-3 mb-6 max-w-xl">
                 {current.synopsis}
               </p>
             )}
 
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="flex flex-wrap items-center gap-2.5">
               <button
                 type="button"
                 onClick={() => onPlay(current)}
-                className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2.5 bg-[#F5F5F5] hover:bg-white text-[#08090B] font-bold px-7 py-3 rounded-full text-sm transition-all active:scale-95 shadow-lg shadow-black/30"
+                className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 bg-[#F5F5F5] hover:bg-[#84EFAB] text-[#15161B] font-bold px-6 py-2.5 rounded-full text-sm transition-colors duration-200"
               >
-                <FaPlay className="text-xs" />
+                <FaPlay className="text-[11px]" />
                 Play
               </button>
 

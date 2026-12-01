@@ -154,7 +154,7 @@ export default function AnimePage() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-[#08090B] text-[#F5F5F5] pb-16 overflow-x-hidden">
+    <div className="min-h-screen bg-[#15161B] text-[#F5F5F5] pb-16 overflow-x-hidden">
       <SEO
         title="Anime — PumpFlix"
         description="Explore trending anime, top 10 series, seasonal broadcasts, all-time classics, and genre collections on PumpFlix."
