@@ -318,3 +318,336 @@ export const fetchPersonDetails = async (personId) => {
   }
 };
 
+// ── Discover Catalog Cache & Helpers ──────────────────────────────────────────
+const discoverCache = new Map();
+const genreCache = new Map();
+
+export const NETWORKS_AND_STUDIOS = [
+  { id: 'netflix', name: 'Netflix', kind: 'network', tmdbId: 213, mediaType: 'tv' },
+  { id: 'hbo', name: 'HBO', kind: 'network', tmdbId: 49, mediaType: 'tv' },
+  { id: 'disney-plus', name: 'Disney+', kind: 'network', tmdbId: 2739, mediaType: 'tv' },
+  { id: 'apple-tv', name: 'Apple TV+', kind: 'network', tmdbId: 2552, mediaType: 'tv' },
+  { id: 'prime', name: 'Prime Video', kind: 'network', tmdbId: 1024, mediaType: 'tv' },
+  { id: 'a24', name: 'A24', kind: 'company', tmdbId: 41077, mediaType: 'movie' },
+  { id: 'marvel', name: 'Marvel Studios', kind: 'company', tmdbId: 420, mediaType: 'movie' },
+  { id: 'warner', name: 'Warner Bros.', kind: 'company', tmdbId: 174, mediaType: 'movie' },
+  { id: 'ghibli', name: 'Studio Ghibli', kind: 'company', tmdbId: 10342, mediaType: 'movie' },
+  { id: 'pixar', name: 'Pixar', kind: 'company', tmdbId: 3, mediaType: 'movie' },
+];
+
+/**
+ * Dynamically fetch TMDB genre list for 'movie' or 'tv' (cached).
+ */
+export const fetchTmdbGenres = async (type, signal) => {
+  if (genreCache.has(type)) return genreCache.get(type);
+
+  const url = new URL(`${BASE_URL}/genre/${type === 'tv' ? 'tv' : 'movie'}/list`);
+  url.searchParams.set('api_key', API_KEY);
+  url.searchParams.set('language', 'en-US');
+
+  const res = await fetch(url, { signal });
+  if (!res.ok) throw new Error(`Failed to fetch ${type} genres`);
+  const data = await res.json();
+  const genres = data.genres || [];
+  genreCache.set(type, genres);
+  return genres;
+};
+
+const mapSortParam = (sortBy, mediaType) => {
+  switch (sortBy) {
+    case 'vote_average.desc':
+      return 'vote_average.desc';
+    case 'release_date.desc':
+      return mediaType === 'tv' ? 'first_air_date.desc' : 'primary_release_date.desc';
+    case 'upcoming':
+      return mediaType === 'tv' ? 'first_air_date.asc' : 'primary_release_date.asc';
+    case 'latest_added':
+      return mediaType === 'tv' ? 'first_air_date.desc' : 'primary_release_date.desc';
+    case 'popularity.desc':
+    default:
+      return 'popularity.desc';
+  }
+};
+
+/**
+ * Fetch paginated Discover catalog from TMDB with response caching & cancellation.
+ */
+export const fetchDiscoverCatalog = async ({
+  contentType = 'all',
+  genreId = null,
+  movieGenreId = null,
+  tvGenreId = null,
+  sortBy = 'popularity.desc',
+  page = 1,
+  networkStudioId = 'netflix',
+  signal,
+}) => {
+  const safePage = Math.max(1, Math.min(500, Math.floor(page)));
+  const cacheKey = JSON.stringify({
+    contentType,
+    genreId,
+    movieGenreId,
+    tvGenreId,
+    sortBy,
+    page: safePage,
+    networkStudioId,
+  });
+
+  if (discoverCache.has(cacheKey)) {
+    return discoverCache.get(cacheKey);
+  }
+
+  const today = new Date().toISOString().slice(0, 10);
+
+  const fetchSingle = async (type, gId, extra = {}) => {
+    // Use trending endpoint when sortBy === 'trending' and no genre/network filter
+    if (sortBy === 'trending' && !gId && !extra.with_networks && !extra.with_companies) {
+      const url = new URL(`${BASE_URL}/trending/${type}/week`);
+      url.searchParams.set('api_key', API_KEY);
+      url.searchParams.set('language', 'en-US');
+      url.searchParams.set('page', String(safePage));
+      const res = await fetch(url, { signal });
+      if (!res.ok) throw new Error('TMDB trending request failed');
+      const data = await res.json();
+      return {
+        results: (data.results || []).filter((i) => i.poster_path).map((i) => ({ ...i, media_type: type })),
+        totalPages: Math.min(500, data.total_pages || 1),
+        totalResults: data.total_results || 0,
+      };
+    }
+
+    const url = new URL(`${BASE_URL}/discover/${type}`);
+    url.searchParams.set('api_key', API_KEY);
+    url.searchParams.set('language', 'en-US');
+    url.searchParams.set('page', String(safePage));
+    url.searchParams.set('sort_by', mapSortParam(sortBy, type));
+
+    if (sortBy === 'vote_average.desc') {
+      url.searchParams.set('vote_count.gte', '200');
+    } else if (sortBy === 'recently_released' || sortBy === 'release_date.desc' || sortBy === 'latest_added') {
+      const dateField = type === 'tv' ? 'first_air_date.lte' : 'primary_release_date.lte';
+      url.searchParams.set(dateField, today);
+      url.searchParams.set('vote_count.gte', '20');
+    } else if (sortBy === 'upcoming') {
+      const dateField = type === 'tv' ? 'first_air_date.gte' : 'primary_release_date.gte';
+      url.searchParams.set(dateField, today);
+    }
+
+    if (gId) url.searchParams.set('with_genres', String(gId));
+    Object.entries(extra).forEach(([k, v]) => {
+      if (v !== undefined && v !== null) url.searchParams.set(k, String(v));
+    });
+
+    const res = await fetch(url, { signal });
+    if (!res.ok) throw new Error(`TMDB discover ${type} failed`);
+    const data = await res.json();
+    return {
+      results: (data.results || []).filter((i) => i.poster_path).map((i) => ({ ...i, media_type: type })),
+      totalPages: Math.min(500, data.total_pages || 1),
+      totalResults: data.total_results || 0,
+    };
+  };
+
+  let payload;
+
+  if (contentType === 'networks') {
+    const selected = NETWORKS_AND_STUDIOS.find((n) => n.id === networkStudioId) || NETWORKS_AND_STUDIOS[0];
+    const extra =
+      selected.kind === 'network'
+        ? { with_networks: selected.tmdbId }
+        : { with_companies: selected.tmdbId };
+    const gId = selected.mediaType === 'tv' ? (tvGenreId ?? genreId) : (movieGenreId ?? genreId);
+    payload = await fetchSingle(selected.mediaType, gId, extra);
+  } else if (contentType === 'movie') {
+    payload = await fetchSingle('movie', movieGenreId ?? genreId);
+  } else if (contentType === 'tv') {
+    payload = await fetchSingle('tv', tvGenreId ?? genreId);
+  } else {
+    // 'all': combine movie + tv results
+    if (sortBy === 'trending' && !genreId && !movieGenreId && !tvGenreId) {
+      const url = new URL(`${BASE_URL}/trending/all/week`);
+      url.searchParams.set('api_key', API_KEY);
+      url.searchParams.set('language', 'en-US');
+      url.searchParams.set('page', String(safePage));
+      const res = await fetch(url, { signal });
+      if (!res.ok) throw new Error('TMDB trending all failed');
+      const data = await res.json();
+      payload = {
+        results: (data.results || []).filter((i) => i.poster_path && (i.media_type === 'movie' || i.media_type === 'tv')),
+        totalPages: Math.min(500, data.total_pages || 1),
+        totalResults: data.total_results || 0,
+      };
+    } else {
+      const [mRes, tRes] = await Promise.all([
+        fetchSingle('movie', movieGenreId ?? genreId),
+        fetchSingle('tv', tvGenreId ?? genreId),
+      ]);
+      const combined = [];
+      const maxLen = Math.max(mRes.results.length, tRes.results.length);
+      for (let i = 0; i < maxLen; i++) {
+        if (mRes.results[i]) combined.push(mRes.results[i]);
+        if (tRes.results[i]) combined.push(tRes.results[i]);
+      }
+      payload = {
+        results: combined.slice(0, 21),
+        totalPages: Math.min(500, Math.max(mRes.totalPages, tRes.totalPages)),
+        totalResults: mRes.totalResults + tRes.totalResults,
+      };
+    }
+  }
+
+  discoverCache.set(cacheKey, payload);
+  return payload;
+};
+
+// ── Search & People Helpers ───────────────────────────────────────────────────
+const peopleCache = new Map();
+const networkLogoCache = new Map();
+
+export const ICONIC_STUDIOS = [
+  { id: 'hbo', name: 'HBO', kind: 'network', tmdbId: 49, short: 'HBO' },
+  { id: 'netflix', name: 'Netflix', kind: 'network', tmdbId: 213, short: 'NETFLIX' },
+  { id: 'apple-tv', name: 'Apple TV+', kind: 'network', tmdbId: 2552, short: 'Apple TV+' },
+  { id: 'disney-plus', name: 'Disney+', kind: 'network', tmdbId: 2739, short: 'Disney+' },
+  { id: 'prime', name: 'Amazon Prime Video', kind: 'network', tmdbId: 1024, short: 'prime video' },
+  { id: 'hulu', name: 'Hulu', kind: 'network', tmdbId: 453, short: 'hulu' },
+  { id: 'amc', name: 'AMC', kind: 'network', tmdbId: 174, short: 'amc' },
+  { id: 'fx', name: 'FX', kind: 'network', tmdbId: 88, short: 'FX' },
+  { id: 'showtime', name: 'Showtime', kind: 'network', tmdbId: 67, short: 'SHOWTIME' },
+  { id: 'bbc-one', name: 'BBC One', kind: 'network', tmdbId: 4, short: 'BBC ONE' },
+  { id: 'paramount', name: 'Paramount+', kind: 'network', tmdbId: 4330, short: 'Paramount+' },
+  { id: 'peacock', name: 'Peacock', kind: 'network', tmdbId: 3353, short: 'peacock' },
+];
+
+export const fetchNetworkLogo = async (networkId, signal) => {
+  if (networkLogoCache.has(networkId)) return networkLogoCache.get(networkId);
+  try {
+    const res = await fetch(`${BASE_URL}/network/${networkId}/images?api_key=${API_KEY}`, { signal });
+    if (!res.ok) return null;
+    const data = await res.json();
+    const logo = data.logos?.[0]?.file_path || null;
+    networkLogoCache.set(networkId, logo);
+    return logo;
+  } catch {
+    return null;
+  }
+};
+
+export const fetchPopularPeople = async (page = 1, signal) => {
+  if (peopleCache.has(page)) return peopleCache.get(page);
+  const url = new URL(`${BASE_URL}/person/popular`);
+  url.searchParams.set('api_key', API_KEY);
+  url.searchParams.set('language', 'en-US');
+  url.searchParams.set('page', String(page));
+  const res = await fetch(url, { signal });
+  if (!res.ok) throw new Error('Failed to fetch popular people');
+  const data = await res.json();
+  const list = (data.results || []).filter((p) => p.name);
+  peopleCache.set(page, list);
+  return list;
+};
+
+export const fetchSearchCatalog = async ({
+  query = '',
+  filter = 'all',
+  page = 1,
+  studio = null,
+  signal,
+}) => {
+  const safePage = Math.max(1, Math.min(500, Math.floor(page)));
+
+  // Studio / Network discovery mode
+  if (studio) {
+    const isMovieOnly = filter === 'movie';
+    const endpoint = isMovieOnly ? '/discover/movie' : '/discover/tv';
+    const url = new URL(`${BASE_URL}${endpoint}`);
+    url.searchParams.set('api_key', API_KEY);
+    url.searchParams.set('language', 'en-US');
+    url.searchParams.set('sort_by', 'popularity.desc');
+    url.searchParams.set('page', String(safePage));
+    if (studio.kind === 'network' && !isMovieOnly) {
+      url.searchParams.set('with_networks', String(studio.tmdbId));
+    } else {
+      url.searchParams.set('with_companies', String(studio.tmdbId));
+    }
+    const res = await fetch(url, { signal });
+    if (!res.ok) throw new Error('Studio search failed');
+    const data = await res.json();
+    const mediaType = isMovieOnly ? 'movie' : 'tv';
+    return {
+      results: (data.results || []).filter((i) => i.poster_path).map((i) => ({ ...i, media_type: mediaType })),
+      totalPages: Math.min(500, data.total_pages || 1),
+      totalResults: data.total_results || 0,
+    };
+  }
+
+  const trimmed = query.trim();
+  if (!trimmed) return { results: [], totalPages: 1, totalResults: 0 };
+
+  const endpointMap = {
+    all: '/search/multi',
+    movie: '/search/movie',
+    tv: '/search/tv',
+    person: '/search/person',
+  };
+  const endpoint = endpointMap[filter] || '/search/multi';
+  const url = new URL(`${BASE_URL}${endpoint}`);
+  url.searchParams.set('api_key', API_KEY);
+  url.searchParams.set('language', 'en-US');
+  url.searchParams.set('query', trimmed);
+  url.searchParams.set('page', String(safePage));
+  url.searchParams.set('include_adult', 'false');
+
+  const res = await fetch(url, { signal });
+  if (!res.ok) throw new Error('TMDB search failed');
+  const data = await res.json();
+
+  let results = (data.results || []).map((item) => ({
+    ...item,
+    media_type: item.media_type || (filter === 'all' ? 'movie' : filter),
+  }));
+
+  // Also check /search/company when on 'all' and query is short/brand-like
+  if (filter === 'all' && safePage === 1) {
+    try {
+      const cUrl = new URL(`${BASE_URL}/search/company`);
+      cUrl.searchParams.set('api_key', API_KEY);
+      cUrl.searchParams.set('query', trimmed);
+      const cRes = await fetch(cUrl, { signal });
+      if (cRes.ok) {
+        const cData = await cRes.json();
+        const topCompany = cData.results?.[0];
+        if (topCompany && topCompany.name.toLowerCase() === trimmed.toLowerCase()) {
+          const dUrl = new URL(`${BASE_URL}/discover/movie`);
+          dUrl.searchParams.set('api_key', API_KEY);
+          dUrl.searchParams.set('with_companies', String(topCompany.id));
+          dUrl.searchParams.set('sort_by', 'popularity.desc');
+          const dRes = await fetch(dUrl, { signal });
+          if (dRes.ok) {
+            const dData = await dRes.json();
+            const companyMovies = (dData.results || [])
+              .filter((m) => m.poster_path)
+              .slice(0, 7)
+              .map((m) => ({ ...m, media_type: 'movie' }));
+            const seen = new Set(results.map((r) => `${r.media_type}-${r.id}`));
+            results = [
+              ...companyMovies.filter((m) => !seen.has(`movie-${m.id}`)),
+              ...results,
+            ];
+          }
+        }
+      }
+    } catch {
+      // Ignore optional company boost failures
+    }
+  }
+
+  return {
+    results,
+    totalPages: Math.min(500, data.total_pages || 1),
+    totalResults: data.total_results || results.length,
+  };
+};
+
+
+

@@ -88,11 +88,21 @@ export default function Navbar() {
         <div className="pointer-events-auto flex items-center gap-2">
           <button
             onClick={() => navigate('/search')}
-            className="flex items-center gap-2.5 bg-[#15161B]/80 backdrop-blur-xl border border-white/[0.08] hover:border-white/20 rounded-full px-3.5 py-2 text-xs text-[#969696] hover:text-[#F5F5F5] transition-colors shadow-lg shadow-black/30"
+            className={`flex items-center gap-2.5 backdrop-blur-xl border rounded-full px-3.5 py-2 text-xs font-semibold transition-colors shadow-lg shadow-black/30 ${
+              location.pathname.startsWith('/search')
+                ? 'bg-[#F5F5F5] border-[#F5F5F5] text-[#08090B]'
+                : 'bg-[#15161B]/80 border-white/[0.08] hover:border-white/20 text-[#969696] hover:text-[#F5F5F5]'
+            }`}
           >
-            <BiSearch className="text-sm text-[#F5F5F5]" />
+            <BiSearch className={`text-sm ${location.pathname.startsWith('/search') ? 'text-[#08090B]' : 'text-[#F5F5F5]'}`} />
             <span>Search</span>
-            <kbd className="hidden sm:inline-block bg-white/[0.06] border border-white/[0.08] px-1.5 py-0.5 rounded text-[10px] font-mono text-[#969696]">
+            <kbd
+              className={`hidden sm:inline-block px-1.5 py-0.5 rounded text-[10px] font-mono ${
+                location.pathname.startsWith('/search')
+                  ? 'bg-black/10 border border-black/15 text-[#08090B]'
+                  : 'bg-white/[0.06] border border-white/[0.08] text-[#969696]'
+              }`}
+            >
               Ctrl K
             </kbd>
           </button>

@@ -5,13 +5,13 @@ import ParentComponent from './pages/Home/ParentComponent';
 import HomePage from './pages/Home/HomePage';
 import Movie from './pages/Home/Movie/Movie';
 import Series from './pages/Home/TV/Series';
-import SearchPage from './pages/Home/SearchPage';
+import SearchPage from './features/search/SearchPage';
 import MovieDetails from './pages/Home/Movie/MovieDetails';
 import TvDetails from './pages/Home/TV/TvDetails';
 import WatchlistPage from './pages/Home/WatchlistPage';
 import PersonPage from './pages/Home/Person/PersonPage';
 import WatchPage from './pages/Home/WatchPage';
-import DiscoverPage from './pages/Home/DiscoverPage';
+import DiscoverPage from './features/discover/DiscoverPage';
 
 function App() {
   return (
