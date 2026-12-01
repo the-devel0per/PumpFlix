@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import CineLitePlayer from '../../features/player/CineLitePlayer';
 import { fetchMovieDetails, fetchSeriesDetails } from './Fetcher';
+import { fetchAnimeDetails } from '../../features/anime/animeService';
 import SEO from './SEO';
 
 export default function WatchPage() {
@@ -16,11 +17,28 @@ export default function WatchPage() {
   const startTime = searchParams.get('t') ? Number(searchParams.get('t')) : undefined;
   const reset = searchParams.get('reset') === 'true' || searchParams.get('reset') === '1';
 
-  const [details, setDetails] = useState(null);
+  const [details, setDetails] = useState(() => location.state?.animeMeta || null);
 
   useEffect(() => {
     let alive = true;
-    if (!id || contentType === 'anime') return;
+    if (!id) return;
+    if (contentType === 'anime') {
+      fetchAnimeDetails(id)
+        .then((data) => {
+          if (alive) {
+            setDetails({
+              id: data.id,
+              title: data.title,
+              poster_path: data.poster,
+              backdrop_path: data.backdrop,
+              vote_average: data.rating,
+              release_date: data.year ? `${data.year}-01-01` : null,
+            });
+          }
+        })
+        .catch(() => {});
+      return () => { alive = false; };
+    }
     const loader = contentType === 'tv' ? fetchSeriesDetails : fetchMovieDetails;
     loader(id)
       .then((data) => {

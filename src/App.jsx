@@ -9,6 +9,7 @@ import { DetailsModalProvider } from './context/DetailsModalContext';
 // Route-based code splitting for fast initial bundle & FCP
 const DiscoverPage = lazy(() => import('./features/discover/DiscoverPage'));
 const SearchPage = lazy(() => import('./features/search/SearchPage'));
+const AnimePage = lazy(() => import('./features/anime/AnimePage'));
 const Movie = lazy(() => import('./pages/Home/Movie/Movie'));
 const Series = lazy(() => import('./pages/Home/TV/Series'));
 const MovieDetails = lazy(() => import('./pages/Home/Movie/MovieDetails'));
@@ -40,6 +41,8 @@ function App() {
               <Route path="/movies/:genreSlug" element={<Movie />} />
               <Route path="/movies/:genreSlug/:sortSlug" element={<Movie />} />
               <Route path="/series" element={<Series />} />
+              <Route path="/series/anime" element={<AnimePage />} />
+              <Route path="/anime" element={<AnimePage />} />
               <Route path="/series/:genreSlug" element={<Series />} />
               <Route path="/series/:genreSlug/:sortSlug" element={<Series />} />
               <Route path="/movies/watch/:slug" element={<MovieDetails />} />
