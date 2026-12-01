@@ -6,7 +6,12 @@ import AnimeHero from './AnimeHero';
 import AnimeTopTenRow from './AnimeTopTenRow';
 import AnimeCarouselRow from './AnimeCarouselRow';
 import AnimeCard, { AnimeCardVariant } from './AnimeCard';
-import { fetchAnimeGenreCollections, fetchAnimeHomeCollections } from './animeService';
+import {
+  fetchAnimeGenreCollections,
+  fetchAnimeHomeCollections,
+  getCachedAnimeGenresSync,
+  getCachedAnimeHomeSync,
+} from './animeService';
 import { AnimeGenreCollections, AnimeHomeCollections, AnimeSummary } from './animeTypes';
 import SEO from '../../pages/Home/SEO';
 
@@ -73,9 +78,11 @@ export default function AnimePage() {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const [homeData, setHomeData] = useState<AnimeHomeCollections | null>(null);
-  const [genreData, setGenreData] = useState<AnimeGenreCollections | null>(null);
-  const [loadingHome, setLoadingHome] = useState(true);
+  const initialHome = getCachedAnimeHomeSync();
+  const initialGenres = getCachedAnimeGenresSync();
+  const [homeData, setHomeData] = useState<AnimeHomeCollections | null>(initialHome);
+  const [genreData, setGenreData] = useState<AnimeGenreCollections | null>(initialGenres);
+  const [loadingHome, setLoadingHome] = useState(!initialHome);
   const [loadingGenres, setLoadingGenres] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [selectedAnime, setSelectedAnime] = useState<AnimeSummary | null>(null);
@@ -87,7 +94,9 @@ export default function AnimePage() {
 
   const loadHome = useCallback(() => {
     let alive = true;
-    setLoadingHome(true);
+    const cached = getCachedAnimeHomeSync();
+    if (!cached) setLoadingHome(true);
+    else setHomeData(cached);
     setError(null);
     fetchAnimeHomeCollections()
       .then((data) => {

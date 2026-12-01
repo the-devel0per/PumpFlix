@@ -3,6 +3,16 @@ import PropTypes from 'prop-types';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { BiSearch } from 'react-icons/bi';
 
+const prefetchedRoutes = new Set();
+const prefetchRoute = (path) => {
+  if (prefetchedRoutes.has(path)) return;
+  prefetchedRoutes.add(path);
+  if (path === '/series/anime') import('../features/anime/AnimePage');
+  else if (path === '/discover') import('../features/discover/DiscoverPage');
+  else if (path === '/watchlist') import('../pages/Home/WatchlistPage');
+  else if (path === '/search') import('../features/search/SearchPage');
+};
+
 const NAV_LINKS = [
   { id: 'home', label: 'Home', path: '/' },
   { id: 'anime', label: 'Anime', path: '/series/anime' },
@@ -68,6 +78,8 @@ export default function Navbar() {
             return (
               <button
                 key={item.id}
+                onMouseEnter={() => prefetchRoute(item.path)}
+                onFocus={() => prefetchRoute(item.path)}
                 onClick={() => {
                   window.scrollTo({ top: 0, behavior: 'auto' });
                   navigate(item.path);
@@ -87,6 +99,8 @@ export default function Navbar() {
         {/* Right: Search */}
         <div className="pointer-events-auto flex items-center gap-2">
           <button
+            onMouseEnter={() => prefetchRoute('/search')}
+            onFocus={() => prefetchRoute('/search')}
             onClick={() => navigate('/search')}
             className={`flex items-center gap-2.5 backdrop-blur-xl border rounded-full px-3.5 py-2 text-xs font-semibold transition-colors shadow-lg shadow-black/30 ${
               location.pathname.startsWith('/search')

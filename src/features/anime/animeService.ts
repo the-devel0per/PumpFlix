@@ -226,8 +226,21 @@ const MEDIA_CARD_FIELDS = `
   }
 `;
 
+export function getCachedAnimeHomeSync(): AnimeHomeCollections | null {
+  const { season, year } = getCurrentAnimeSeason();
+  const cached = getCached<AnimeHomeCollections>(`normalized_home_${season}_${year}`);
+  return cached;
+}
+
+export function getCachedAnimeGenresSync(): AnimeGenreCollections | null {
+  return getCached<AnimeGenreCollections>('normalized_genres_v1');
+}
+
 export async function fetchAnimeHomeCollections(): Promise<AnimeHomeCollections> {
   const { season, year } = getCurrentAnimeSeason();
+  const normKey = `normalized_home_${season}_${year}`;
+  const normCached = getCached<AnimeHomeCollections>(normKey);
+  if (normCached) return normCached;
   const cacheKey = `home_${season}_${year}`;
 
   const query = `
@@ -270,16 +283,20 @@ export async function fetchAnimeHomeCollections(): Promise<AnimeHomeCollections>
 
   const data = await queryAniList<RawHomeResponse>(cacheKey, query, { season, seasonYear: year });
 
-  return {
+  const result: AnimeHomeCollections = {
     topTen: (data.topTen?.media || []).map(normalizeMedia),
     trending: (data.trending?.media || []).map(normalizeMedia),
     popularSeason: (data.popularSeason?.media || []).map(normalizeMedia),
     topRated: (data.topRated?.media || []).map(normalizeMedia),
     upcoming: (data.upcoming?.media || []).map(normalizeMedia),
   };
+  setCached(normKey, result);
+  return result;
 }
 
 export async function fetchAnimeGenreCollections(): Promise<AnimeGenreCollections> {
+  const normCached = getCached<AnimeGenreCollections>('normalized_genres_v1');
+  if (normCached) return normCached;
   const cacheKey = 'genres_v1';
 
   const query = `
@@ -328,7 +345,7 @@ export async function fetchAnimeGenreCollections(): Promise<AnimeGenreCollection
 
   const data = await queryAniList<RawGenreResponse>(cacheKey, query);
 
-  return {
+  const result: AnimeGenreCollections = {
     action: (data.action?.media || []).map(normalizeMedia),
     romance: (data.romance?.media || []).map(normalizeMedia),
     fantasy: (data.fantasy?.media || []).map(normalizeMedia),
@@ -336,6 +353,8 @@ export async function fetchAnimeGenreCollections(): Promise<AnimeGenreCollection
     mystery: (data.mystery?.media || []).map(normalizeMedia),
     comedy: (data.comedy?.media || []).map(normalizeMedia),
   };
+  setCached('normalized_genres_v1', result);
+  return result;
 }
 
 export async function fetchAnimeDetails(id: number | string): Promise<AnimeDetails> {

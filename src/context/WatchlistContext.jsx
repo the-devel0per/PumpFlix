@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useCallback, useEffect } from 'react';
+import React, { createContext, useContext, useState, useCallback, useEffect, useMemo } from 'react';
 
 const STORAGE_KEY = 'pumpflix_watchlist';
 const LEGACY_KEYS = ['pf_watchlist_guest', 'wf_watchlist_guest', 'pumpflix_watchlist'];
@@ -101,16 +101,19 @@ export function WatchlistProvider({ children }) {
     };
   }, []);
 
+  const contextValue = useMemo(
+    () => ({
+      watchlistIds,
+      watchlistItems,
+      toggleWatchlist,
+      ready: true,
+      user: null,
+    }),
+    [watchlistIds, watchlistItems, toggleWatchlist]
+  );
+
   return (
-    <WatchlistContext.Provider
-      value={{
-        watchlistIds,
-        watchlistItems,
-        toggleWatchlist,
-        ready: true,
-        user: null,
-      }}
-    >
+    <WatchlistContext.Provider value={contextValue}>
       {children}
     </WatchlistContext.Provider>
   );

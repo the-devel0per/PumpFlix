@@ -1,10 +1,17 @@
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import PropTypes from 'prop-types';
+import { useInView } from 'react-intersection-observer';
 import { BiChevronLeft, BiChevronRight } from 'react-icons/bi';
 import MovieCard from '../../components/MovieCard';
+import { fetchTmdbCached, getCachedTmdbSync } from '../../utils/tmdbCache';
 
 const API_KEY = import.meta.env.VITE_TMDB_API || '05bec1b544500997841caac755545ab3';
 const BASE_URL = import.meta.env.VITE_BASE_URL || 'https://api.themoviedb.org/3';
+
+const filterCarouselItems = (data) =>
+  (data?.results ?? [])
+    .filter((i) => i.backdrop_path || i.poster_path)
+    .slice(0, 18);
 
 export default function MovieCarousel({
   numberLabel,
@@ -16,35 +23,41 @@ export default function MovieCarousel({
   showNewBadge = false,
   onSelect,
 }) {
-  const [items, setItems] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const paramsKey = JSON.stringify(params);
+  const requestUrl = useMemo(() => {
+    const url = new URL(`${BASE_URL}${endpoint}`);
+    url.searchParams.append('api_key', API_KEY);
+    url.searchParams.append('language', 'en-US');
+    url.searchParams.append('page', '1');
+    const parsedParams = JSON.parse(paramsKey);
+    Object.entries(parsedParams).forEach(([k, v]) => {
+      if (v !== undefined && v !== null) url.searchParams.append(k, String(v));
+    });
+    return url.toString();
+  }, [endpoint, paramsKey]);
+
+  const initialCached = getCachedTmdbSync(requestUrl);
+  const [items, setItems] = useState(() => (initialCached ? filterCarouselItems(initialCached) : []));
+  const [loading, setLoading] = useState(() => !initialCached);
   const rowRef = useRef(null);
   const dragRef = useRef({ active: false, startX: 0, scrollLeft: 0, moved: false });
   const suppressClickRef = useRef(false);
   const [isDragging, setIsDragging] = useState(false);
 
-  const paramsKey = JSON.stringify(params);
+  const { ref: inViewRef, inView } = useInView({
+    triggerOnce: true,
+    rootMargin: '400px 0px',
+    skip: Boolean(initialCached),
+  });
 
   useEffect(() => {
+    if (!inView && !initialCached) return;
     let alive = true;
-    setLoading(true);
+    if (!initialCached) setLoading(true);
     (async () => {
       try {
-        const url = new URL(`${BASE_URL}${endpoint}`);
-        url.searchParams.append('api_key', API_KEY);
-        url.searchParams.append('language', 'en-US');
-        url.searchParams.append('page', '1');
-        const parsedParams = JSON.parse(paramsKey);
-        Object.entries(parsedParams).forEach(([k, v]) => {
-          if (v !== undefined && v !== null) url.searchParams.append(k, String(v));
-        });
-
-        const res = await fetch(url);
-        const data = await res.json();
-        const valid = (data.results ?? [])
-          .filter(i => i.backdrop_path || i.poster_path)
-          .slice(0, 18);
-        if (alive) setItems(valid);
+        const data = await fetchTmdbCached(requestUrl);
+        if (alive) setItems(filterCarouselItems(data));
       } catch (e) {
         console.error(`Carousel fetch error (${title}):`, e);
       } finally {
@@ -52,7 +65,7 @@ export default function MovieCarousel({
       }
     })();
     return () => { alive = false; };
-  }, [endpoint, paramsKey, title]);
+  }, [requestUrl, title, inView, initialCached]);
 
   const scroll = (dir) => {
     rowRef.current?.scrollBy({ left: dir * 640, behavior: 'smooth' });
@@ -86,7 +99,7 @@ export default function MovieCarousel({
 
   if (loading) {
     return (
-      <section className="max-w-[1600px] mx-auto px-6 sm:px-10 mb-14">
+      <section ref={inViewRef} className="max-w-[1600px] mx-auto px-6 sm:px-10 mb-14">
         <div className="w-16 h-3 bg-white/[0.06] rounded mb-2 animate-pulse" />
         <div className="w-60 h-7 bg-white/[0.06] rounded mb-5 animate-pulse" />
         <div className="flex gap-4 overflow-hidden">

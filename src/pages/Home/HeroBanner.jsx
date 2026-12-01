@@ -5,6 +5,7 @@ import { FaPlay, FaStar, FaPlus, FaCheck, FaFilm, FaTimes } from 'react-icons/fa
 import { FiArrowUpRight } from 'react-icons/fi';
 import { useWatchlist } from '../../context/WatchlistContext';
 import { useDetailsModal } from '../../context/DetailsModalContext';
+import { fetchTmdbCached, getCachedTmdbSync } from '../../utils/tmdbCache';
 
 const API_KEY = import.meta.env.VITE_TMDB_API || '05bec1b544500997841caac755545ab3';
 const BASE_URL = import.meta.env.VITE_BASE_URL || 'https://api.themoviedb.org/3';
@@ -12,23 +13,30 @@ const BACKDROP = 'https://image.tmdb.org/t/p/w1280';
 const THUMB = 'https://image.tmdb.org/t/p/w300';
 const INTERVAL = 7500;
 
+const buildHeroUrl = () => {
+  const url = new URL(`${BASE_URL}/trending/all/day`);
+  url.searchParams.append('api_key', API_KEY);
+  url.searchParams.append('language', 'en-US');
+  return url.toString();
+};
+
+const filterHeroItems = (data) =>
+  (data?.results ?? [])
+    .filter((i) => i.backdrop_path && (i.media_type === 'movie' || i.media_type === 'tv'))
+    .slice(0, 8);
+
 const useTrending = () => {
-  const [items, setItems] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const heroUrl = buildHeroUrl();
+  const initialCached = getCachedTmdbSync(heroUrl);
+  const [items, setItems] = useState(() => (initialCached ? filterHeroItems(initialCached) : []));
+  const [loading, setLoading] = useState(() => !initialCached);
 
   useEffect(() => {
     let alive = true;
     (async () => {
       try {
-        const url = new URL(`${BASE_URL}/trending/all/day`);
-        url.searchParams.append('api_key', API_KEY);
-        url.searchParams.append('language', 'en-US');
-        const res = await fetch(url);
-        const data = await res.json();
-        const valid = (data.results ?? [])
-          .filter(i => i.backdrop_path && (i.media_type === 'movie' || i.media_type === 'tv'))
-          .slice(0, 8);
-        if (alive) setItems(valid);
+        const data = await fetchTmdbCached(heroUrl);
+        if (alive) setItems(filterHeroItems(data));
       } catch (e) {
         console.error('Hero fetch error:', e);
       } finally {
@@ -36,7 +44,7 @@ const useTrending = () => {
       }
     })();
     return () => { alive = false; };
-  }, []);
+  }, [heroUrl]);
 
   return { items, loading };
 };

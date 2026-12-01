@@ -2,13 +2,28 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import PropTypes from 'prop-types';
 import { BiChevronLeft, BiChevronRight } from 'react-icons/bi';
 import PosterCard from '../../components/PosterCard';
+import { fetchTmdbCached, getCachedTmdbSync } from '../../utils/tmdbCache';
 
 const API_KEY = import.meta.env.VITE_TMDB_API || '05bec1b544500997841caac755545ab3';
 const BASE_URL = import.meta.env.VITE_BASE_URL || 'https://api.themoviedb.org/3';
 
+const buildTopTenUrl = () => {
+  const url = new URL(`${BASE_URL}/trending/all/week`);
+  url.searchParams.append('api_key', API_KEY);
+  url.searchParams.append('language', 'en-US');
+  return url.toString();
+};
+
+const filterTopTen = (data) =>
+  (data?.results ?? [])
+    .filter((i) => i.poster_path && (i.media_type === 'movie' || i.media_type === 'tv'))
+    .slice(0, 10);
+
 export default function TopTenSection({ onSelect }) {
-  const [items, setItems] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const topTenUrl = buildTopTenUrl();
+  const initialCached = getCachedTmdbSync(topTenUrl);
+  const [items, setItems] = useState(() => (initialCached ? filterTopTen(initialCached) : []));
+  const [loading, setLoading] = useState(() => !initialCached);
   const rowRef = useRef(null);
   const dragRef = useRef({ active: false, startX: 0, scrollLeft: 0, moved: false });
   const suppressClickRef = useRef(false);
@@ -18,15 +33,8 @@ export default function TopTenSection({ onSelect }) {
     let alive = true;
     (async () => {
       try {
-        const url = new URL(`${BASE_URL}/trending/all/week`);
-        url.searchParams.append('api_key', API_KEY);
-        url.searchParams.append('language', 'en-US');
-        const res = await fetch(url);
-        const data = await res.json();
-        const valid = (data.results ?? [])
-          .filter(i => i.poster_path && (i.media_type === 'movie' || i.media_type === 'tv'))
-          .slice(0, 10);
-        if (alive) setItems(valid);
+        const data = await fetchTmdbCached(topTenUrl);
+        if (alive) setItems(filterTopTen(data));
       } catch (e) {
         console.error('Top 10 fetch error:', e);
       } finally {
@@ -34,7 +42,7 @@ export default function TopTenSection({ onSelect }) {
       }
     })();
     return () => { alive = false; };
-  }, []);
+  }, [topTenUrl]);
 
   const scroll = (dir) => {
     rowRef.current?.scrollBy({ left: dir * 600, behavior: 'smooth' });
