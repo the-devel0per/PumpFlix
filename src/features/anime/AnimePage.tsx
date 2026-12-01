@@ -1,5 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { motion } from 'framer-motion';
 import { useInView } from 'react-intersection-observer';
 import AnimeHero from './AnimeHero';
 import AnimeTopTenRow from './AnimeTopTenRow';
@@ -154,7 +155,12 @@ export default function AnimePage() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-[#15161B] text-[#F5F5F5] pb-16 overflow-x-hidden">
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+      className="bg-[#15161B] min-h-screen"
+    >
       <SEO
         title="Anime — PumpFlix"
         description="Explore trending anime, top 10 series, seasonal broadcasts, all-time classics, and genre collections on PumpFlix."
@@ -163,25 +169,17 @@ export default function AnimePage() {
 
       {/* Hero Section */}
       {loadingHome ? (
-        <div className="w-full min-h-[560px] sm:min-h-[620px] lg:h-[78vh] lg:min-h-[650px] bg-[#0C0D11] animate-pulse relative">
-          <div className="max-w-[1600px] mx-auto h-full px-4 sm:px-8 pb-16 flex flex-col justify-end">
-            <div className="h-3 w-36 bg-white/10 rounded mb-4" />
-            <div className="h-12 w-2/3 max-w-lg bg-white/10 rounded mb-4" />
-            <div className="h-4 w-56 bg-white/10 rounded mb-6" />
-            <div className="flex gap-3">
-              <div className="h-11 w-28 bg-white/15 rounded-full" />
-              <div className="h-11 w-28 bg-white/10 rounded-full" />
-            </div>
-          </div>
+        <div className="w-full h-[78vh] sm:h-[82vh] md:h-[88vh] min-h-[480px] max-h-[860px] bg-[#15161B] relative overflow-hidden">
+          <div className="absolute inset-0 bg-gradient-to-t from-[#15161B] via-[#1C1E26]/40 to-[#15161B]" />
         </div>
       ) : error ? (
-        <div className="max-w-[1600px] mx-auto px-4 sm:px-8 pt-32 pb-16">
-          <div className="rounded-2xl bg-[#15161B] border border-white/[0.08] p-8 text-center">
-            <p className="text-sm text-white/75 mb-4">{error}</p>
+        <div className="max-w-[1600px] mx-auto px-6 sm:px-10 pt-32 pb-16">
+          <div className="rounded-2xl bg-[#1C1E26] border border-white/[0.08] p-8 text-center">
+            <p className="text-sm text-[#969696] mb-4">{error}</p>
             <button
               type="button"
               onClick={loadHome}
-              className="px-5 py-2.5 rounded-full bg-[#5FCB87] text-[#08090B] text-xs font-bold hover:bg-[#84EFAB] transition-colors"
+              className="px-5 py-2.5 rounded-full bg-[#5FCB87] text-[#15161B] text-xs font-bold hover:bg-[#84EFAB] transition-colors"
             >
               Retry
             </button>
@@ -198,125 +196,124 @@ export default function AnimePage() {
         )
       )}
 
-      {/* NO. 01 Top 10 Anime */}
-      {!error && (
-        <AnimeTopTenRow
-          items={homeData?.topTen || []}
-          loading={loadingHome}
-          onSelect={handleOpenDetails}
-        />
-      )}
+      <div className="pt-8 pb-16">
+        {/* NO. 01 Top 10 Anime */}
+        {!error && (
+          <AnimeTopTenRow
+            items={homeData?.topTen || []}
+            loading={loadingHome}
+            onSelect={handleOpenDetails}
+          />
+        )}
 
-      {/* NO. 02 Trending Anime */}
-      {!error && (
-        <AnimeCarouselRow
-          numberLabel="NO. 02"
-          title="Trending anime"
-          subtitle="The most talked about anime series right now"
-          loading={loadingHome}
-          skeletonVariant="landscape"
-        >
-          {(homeData?.trending || []).map((anime) => (
-            <AnimeCard
-              key={anime.id}
-              anime={anime}
-              variant="landscape"
-              onSelect={handleOpenDetails}
-            />
-          ))}
-        </AnimeCarouselRow>
-      )}
+        {/* NO. 02 Trending Anime */}
+        {!error && (
+          <AnimeCarouselRow
+            numberLabel="NO. 02"
+            title="Trending Anime"
+            subtitle="The most talked about anime series right now"
+            loading={loadingHome}
+            skeletonVariant="landscape"
+          >
+            {(homeData?.trending || []).map((anime) => (
+              <AnimeCard
+                key={anime.id}
+                anime={anime}
+                variant="landscape"
+                onSelect={handleOpenDetails}
+              />
+            ))}
+          </AnimeCarouselRow>
+        )}
 
-      {/* NO. 03 Popular This Season */}
-      {!error && (
-        <AnimeCarouselRow
-          numberLabel="NO. 03"
-          title="Popular This Season"
-          subtitle="Top airing broadcast anime this season"
-          ambientGlow
-          loading={loadingHome}
-          skeletonVariant="portrait"
-        >
-          {(homeData?.popularSeason || []).map((anime) => (
-            <AnimeCard
-              key={anime.id}
-              anime={anime}
-              variant="portrait"
-              onSelect={handleOpenDetails}
-            />
-          ))}
-        </AnimeCarouselRow>
-      )}
+        {/* NO. 03 Popular This Season */}
+        {!error && (
+          <AnimeCarouselRow
+            numberLabel="NO. 03"
+            title="Popular This Season"
+            subtitle="Top airing broadcast anime this season"
+            loading={loadingHome}
+            skeletonVariant="portrait"
+          >
+            {(homeData?.popularSeason || []).map((anime) => (
+              <AnimeCard
+                key={anime.id}
+                anime={anime}
+                variant="portrait"
+                onSelect={handleOpenDetails}
+              />
+            ))}
+          </AnimeCarouselRow>
+        )}
 
-      {/* NO. 04 All-Time Classics & Top Rated */}
-      {!error && (
-        <AnimeCarouselRow
-          numberLabel="NO. 04"
-          title="All-Time Classics & Top Rated"
-          subtitle="Critically acclaimed masterpieces"
-          ambientGlow
-          loading={loadingHome}
-          skeletonVariant="landscape"
-        >
-          {(homeData?.topRated || []).map((anime) => (
-            <AnimeCard
-              key={anime.id}
-              anime={anime}
-              variant="landscape-overlay"
-              onSelect={handleOpenDetails}
-            />
-          ))}
-        </AnimeCarouselRow>
-      )}
+        {/* NO. 04 All-Time Classics & Top Rated */}
+        {!error && (
+          <AnimeCarouselRow
+            numberLabel="NO. 04"
+            title="All-Time Classics & Top Rated"
+            subtitle="Critically acclaimed masterpieces"
+            loading={loadingHome}
+            skeletonVariant="landscape"
+          >
+            {(homeData?.topRated || []).map((anime) => (
+              <AnimeCard
+                key={anime.id}
+                anime={anime}
+                variant="landscape-overlay"
+                onSelect={handleOpenDetails}
+              />
+            ))}
+          </AnimeCarouselRow>
+        )}
 
-      {/* NO. 05 Anticipated Next Season */}
-      {!error && (
-        <AnimeCarouselRow
-          numberLabel="NO. 05"
-          title="Anticipated Next Season"
-          subtitle="Upcoming anime series premiering soon"
-          loading={loadingHome}
-          skeletonVariant="portrait"
-        >
-          {(homeData?.upcoming || []).map((anime) => (
-            <AnimeCard
-              key={anime.id}
-              anime={anime}
-              variant="portrait"
-              showUpcomingMeta
-              onSelect={handleOpenDetails}
-            />
-          ))}
-        </AnimeCarouselRow>
-      )}
+        {/* NO. 05 Anticipated Next Season */}
+        {!error && (
+          <AnimeCarouselRow
+            numberLabel="NO. 05"
+            title="Anticipated Next Season"
+            subtitle="Upcoming anime series premiering soon"
+            loading={loadingHome}
+            skeletonVariant="portrait"
+          >
+            {(homeData?.upcoming || []).map((anime) => (
+              <AnimeCard
+                key={anime.id}
+                anime={anime}
+                variant="portrait"
+                showUpcomingMeta
+                onSelect={handleOpenDetails}
+              />
+            ))}
+          </AnimeCarouselRow>
+        )}
 
-      {/* NO. 06 – NO. 11 Genre Collections (lazy-loaded on scroll) */}
-      <div ref={genreTriggerRef}>
-        {!error &&
-          GENRE_SECTIONS.map((sec) => {
-            const list = genreData?.[sec.key] || [];
-            const isLoading = loadingGenres || (!genreData && !error);
-            return (
-              <AnimeCarouselRow
-                key={sec.key}
-                numberLabel={sec.numberLabel}
-                title={sec.title}
-                subtitle={sec.subtitle}
-                ambientGlow={sec.ambientGlow}
-                loading={isLoading}
-                skeletonVariant={sec.variant === 'portrait' ? 'portrait' : 'landscape'}
-              >
-                {list.map((anime) => (
-                  <AnimeCard
-                    key={anime.id}
-                    anime={anime}
-                    variant={sec.variant}
-                    onSelect={handleOpenDetails}
-                  />
-                ))}
-              </AnimeCarouselRow>
-            );
-          })}
+        {/* NO. 06 – NO. 11 Genre Collections (lazy-loaded on scroll) */}
+        <div ref={genreTriggerRef}>
+          {!error &&
+            GENRE_SECTIONS.map((sec) => {
+              const list = genreData?.[sec.key] || [];
+              const isLoading = loadingGenres || (!genreData && !error);
+              return (
+                <AnimeCarouselRow
+                  key={sec.key}
+                  numberLabel={sec.numberLabel}
+                  title={sec.title}
+                  subtitle={sec.subtitle}
+                  loading={isLoading}
+                  skeletonVariant={sec.variant === 'portrait' ? 'portrait' : 'landscape'}
+                >
+                  {list.map((anime) => (
+                    <AnimeCard
+                      key={anime.id}
+                      anime={anime}
+                      variant={sec.variant}
+                      onSelect={handleOpenDetails}
+                    />
+                  ))}
+                </AnimeCarouselRow>
+              );
+            })}
+        </div>
       </div>
 
       {/* Anime Details Modal */}
@@ -330,6 +327,6 @@ export default function AnimePage() {
           />
         </Suspense>
       )}
-    </div>
+    </motion.div>
   );
 }

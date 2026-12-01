@@ -1,11 +1,10 @@
-import { useRef, useState, useEffect, useCallback, ReactNode } from 'react';
-import { FiArrowLeft, FiArrowRight } from 'react-icons/fi';
+import { ReactNode, useCallback, useEffect, useRef, useState } from 'react';
+import { BiChevronLeft, BiChevronRight } from 'react-icons/bi';
 
 interface AnimeCarouselRowProps {
   numberLabel: string;
   title: string;
   subtitle: string;
-  ambientGlow?: boolean;
   loading?: boolean;
   skeletonVariant?: 'portrait' | 'landscape';
   children: ReactNode;
@@ -15,107 +14,121 @@ export default function AnimeCarouselRow({
   numberLabel,
   title,
   subtitle,
-  ambientGlow = false,
   loading = false,
-  skeletonVariant = 'portrait',
+  skeletonVariant = 'landscape',
   children,
 }: AnimeCarouselRowProps) {
-  const scrollRef = useRef<HTMLDivElement>(null);
-  const [canLeft, setCanLeft] = useState(false);
-  const [canRight, setCanRight] = useState(true);
+  const rowRef = useRef<HTMLDivElement>(null);
+  const dragRef = useRef({ active: false, startX: 0, scrollLeft: 0, moved: false });
+  const suppressClickRef = useRef(false);
+  const [isDragging, setIsDragging] = useState(false);
 
-  const updateScrollState = useCallback(() => {
-    const el = scrollRef.current;
-    if (!el) return;
-    setCanLeft(el.scrollLeft > 8);
-    setCanRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 8);
+  const scroll = (dir: -1 | 1) => {
+    rowRef.current?.scrollBy({ left: dir * 640, behavior: 'smooth' });
+  };
+
+  const onMouseDown = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
+    if (e.button !== 0 || !rowRef.current) return;
+    dragRef.current = {
+      active: true,
+      startX: e.pageX,
+      scrollLeft: rowRef.current.scrollLeft,
+      moved: false,
+    };
+    setIsDragging(true);
+  }, []);
+
+  const onMouseMove = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
+    if (!dragRef.current.active || !rowRef.current) return;
+    const delta = e.pageX - dragRef.current.startX;
+    if (Math.abs(delta) > 4) dragRef.current.moved = true;
+    rowRef.current.scrollLeft = dragRef.current.scrollLeft - delta;
+  }, []);
+
+  const endDrag = useCallback(() => {
+    if (!dragRef.current.active) return;
+    dragRef.current.active = false;
+    suppressClickRef.current = dragRef.current.moved;
+    setIsDragging(false);
+    window.setTimeout(() => {
+      suppressClickRef.current = false;
+    }, 0);
   }, []);
 
   useEffect(() => {
-    updateScrollState();
-    const el = scrollRef.current;
-    if (!el) return;
-    const ro = new ResizeObserver(updateScrollState);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [updateScrollState, loading, children]);
+    window.addEventListener('mouseup', endDrag);
+    return () => window.removeEventListener('mouseup', endDrag);
+  }, [endDrag]);
 
-  const scrollBy = (dir: -1 | 1) => {
-    const el = scrollRef.current;
-    if (!el) return;
-    const amount = Math.max(300, el.clientWidth * 0.78);
-    el.scrollBy({ left: dir * amount, behavior: 'smooth' });
-  };
+  if (loading) {
+    return (
+      <section className="max-w-[1600px] mx-auto px-6 sm:px-10 mb-14">
+        <div className="w-16 h-3 bg-white/[0.06] rounded mb-2 animate-pulse" />
+        <div className="w-60 h-7 bg-white/[0.06] rounded mb-5 animate-pulse" />
+        <div className="flex gap-4 overflow-hidden">
+          {Array.from({ length: 5 }).map((_, i) => (
+            <div
+              key={i}
+              className={`shrink-0 rounded-xl bg-[#1C1E26] animate-pulse ${
+                skeletonVariant === 'landscape'
+                  ? 'w-[295px] aspect-video'
+                  : 'w-[165px] aspect-[2/3]'
+              }`}
+            />
+          ))}
+        </div>
+      </section>
+    );
+  }
 
   return (
-    <section className="relative py-6 sm:py-8">
-      {ambientGlow && (
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 -top-6 h-52 bg-[radial-gradient(ellipse_at_top,rgba(95,203,135,0.08),transparent_68%)]"
-        />
-      )}
-
-      <div className="relative max-w-[1600px] mx-auto px-6 sm:px-10">
-        <div className="flex items-end justify-between gap-4 mb-5">
-          <div>
-            <div className="text-[10px] font-bold tracking-[0.22em] uppercase text-[#969696] mb-1">
-              {numberLabel}
-            </div>
-            <h2 className="text-[#F5F5F5] text-2xl sm:text-[26px] font-bold tracking-tight leading-tight">
-              {title}
-            </h2>
-            <p className="text-[#969696] text-xs mt-1">{subtitle}</p>
-          </div>
-
-          <div className="hidden sm:flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={() => scrollBy(-1)}
-              disabled={!canLeft}
-              aria-label={`Scroll ${title} left`}
-              className="w-9 h-9 rounded-full bg-[#15161B] border border-white/[0.09] hover:border-white/25 disabled:opacity-30 disabled:pointer-events-none text-white/80 hover:text-white flex items-center justify-center transition-colors"
-            >
-              <FiArrowLeft className="text-sm" />
-            </button>
-            <button
-              type="button"
-              onClick={() => scrollBy(1)}
-              disabled={!canRight}
-              aria-label={`Scroll ${title} right`}
-              className="w-9 h-9 rounded-full bg-[#15161B] border border-white/[0.09] hover:border-white/25 disabled:opacity-30 disabled:pointer-events-none text-white/80 hover:text-white flex items-center justify-center transition-colors"
-            >
-              <FiArrowRight className="text-sm" />
-            </button>
-          </div>
+    <section className="max-w-[1600px] mx-auto mb-14">
+      {/* Header (identical to MovieCarousel) */}
+      <div className="flex items-end justify-between px-6 sm:px-10 mb-5">
+        <div>
+          <span className="block text-[10px] font-bold tracking-[0.22em] uppercase text-[#969696] mb-1">
+            {numberLabel}
+          </span>
+          <h2 className="text-[#F5F5F5] text-2xl sm:text-[26px] font-bold tracking-tight leading-tight">
+            {title}
+          </h2>
+          <p className="text-[#969696] text-xs mt-1">{subtitle}</p>
         </div>
 
-        <div
-          ref={scrollRef}
-          onScroll={updateScrollState}
-          className="flex gap-4 overflow-x-auto hide-scrollbar scroll-smooth pb-2"
-        >
-          {loading
-            ? Array.from({ length: 7 }).map((_, i) => (
-                <div
-                  key={i}
-                  className={`shrink-0 animate-pulse ${
-                    skeletonVariant === 'landscape'
-                      ? 'w-[270px] sm:w-[310px] md:w-[340px]'
-                      : 'w-[156px] sm:w-[178px] md:w-[196px]'
-                  }`}
-                >
-                  <div
-                    className={`w-full rounded-xl bg-[#15161B] border border-white/[0.06] ${
-                      skeletonVariant === 'landscape' ? 'aspect-video' : 'aspect-[2/3]'
-                    }`}
-                  />
-                  <div className="h-3.5 w-3/4 bg-[#15161B] rounded mt-2.5" />
-                  <div className="h-2.5 w-1/2 bg-[#15161B] rounded mt-1.5" />
-                </div>
-              ))
-            : children}
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => scroll(-1)}
+            aria-label={`Scroll ${title} left`}
+            className="w-8 h-8 rounded-full bg-[#1C1E26] border border-white/[0.08] hover:border-white/20 text-[#969696] hover:text-[#F5F5F5] flex items-center justify-center transition-colors"
+          >
+            <BiChevronLeft className="text-lg" />
+          </button>
+          <button
+            type="button"
+            onClick={() => scroll(1)}
+            aria-label={`Scroll ${title} right`}
+            className="w-8 h-8 rounded-full bg-[#1C1E26] border border-white/[0.08] hover:border-white/20 text-[#969696] hover:text-[#F5F5F5] flex items-center justify-center transition-colors"
+          >
+            <BiChevronRight className="text-lg" />
+          </button>
         </div>
+      </div>
+
+      {/* Horizontal Row with drag-to-scroll */}
+      <div
+        ref={rowRef}
+        onMouseDown={onMouseDown}
+        onMouseMove={onMouseMove}
+        onMouseLeave={endDrag}
+        onClickCapture={(e) => {
+          if (suppressClickRef.current) e.stopPropagation();
+        }}
+        className={`flex gap-4 overflow-x-auto hide-scrollbar px-6 sm:px-10 select-none ${
+          isDragging ? 'cursor-grabbing' : 'cursor-grab'
+        }`}
+      >
+        {children}
       </div>
     </section>
   );

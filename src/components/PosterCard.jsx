@@ -30,7 +30,11 @@ function PosterCard({ item, onClick }) {
   }, []);
 
   const title = item.title || item.name || 'Untitled';
-  const poster = item.poster_path ? `${POSTER_BASE}${item.poster_path}` : '/placeholder.svg';
+  const poster = item.poster_path
+    ? item.poster_path.startsWith('http')
+      ? item.poster_path
+      : `${POSTER_BASE}${item.poster_path}`
+    : '/placeholder.svg';
 
   return (
     <div
