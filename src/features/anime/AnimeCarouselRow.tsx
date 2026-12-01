@@ -93,7 +93,7 @@ export default function AnimeCarouselRow({
         <div
           ref={scrollRef}
           onScroll={updateScrollState}
-          className="flex gap-4 overflow-x-auto scrollbar-none scroll-smooth pb-2"
+          className="flex gap-4 overflow-x-auto hide-scrollbar scroll-smooth pb-2"
         >
           {loading
             ? Array.from({ length: 7 }).map((_, i) => (

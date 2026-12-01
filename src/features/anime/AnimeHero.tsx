@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FaCheck, FaPlay, FaPlus, FaStar } from 'react-icons/fa';
 import { FiArrowUpRight } from 'react-icons/fi';
 import { AnimeSummary } from './animeTypes';
@@ -11,13 +11,32 @@ interface AnimeHeroProps {
   onOpenDetails: (anime: AnimeSummary) => void;
 }
 
-const ROTATE_INTERVAL_MS = 7000;
+const ROTATE_INTERVAL_MS = 7500;
 
 export default function AnimeHero({ items, onPlay, onOpenDetails }: AnimeHeroProps) {
   const slides = useMemo(() => items.slice(0, 8), [items]);
   const [activeIndex, setActiveIndex] = useState(0);
+  const [fade, setFade] = useState(true);
+  const [barKey, setBarKey] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
+  const fadeTimerRef = useRef<number | null>(null);
   const { watchlistIds, toggleWatchlist } = useWatchlist();
+
+  const goTo = useCallback((idx: number) => {
+    if (fadeTimerRef.current) window.clearTimeout(fadeTimerRef.current);
+    setFade(false);
+    fadeTimerRef.current = window.setTimeout(() => {
+      setActiveIndex(idx);
+      setBarKey((k) => k + 1);
+      setFade(true);
+    }, 240);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (fadeTimerRef.current) window.clearTimeout(fadeTimerRef.current);
+    };
+  }, []);
 
   useEffect(() => {
     if (slides.length <= 1 || isPaused) return;
@@ -27,11 +46,11 @@ export default function AnimeHero({ items, onPlay, onOpenDetails }: AnimeHeroPro
     if (prefersReduced) return;
 
     const timer = window.setInterval(() => {
-      setActiveIndex((prev) => (prev + 1) % slides.length);
+      goTo((activeIndex + 1) % slides.length);
     }, ROTATE_INTERVAL_MS);
 
     return () => window.clearInterval(timer);
-  }, [slides.length, isPaused]);
+  }, [activeIndex, slides.length, isPaused, goTo]);
 
   const current = slides[activeIndex] || slides[0];
   if (!current) return null;
@@ -71,36 +90,34 @@ export default function AnimeHero({ items, onPlay, onOpenDetails }: AnimeHeroPro
       onBlurCapture={() => setIsPaused(false)}
       aria-label="Featured Anime"
     >
-      {/* Background artwork */}
+      {/* Background artwork with Home-style hero-descale & crossfade */}
       <div className="absolute inset-0">
-        {slides.map((slide, idx) => {
-          const src = slide.backdrop || slide.poster;
-          if (!src) return null;
-          const isActive = idx === activeIndex;
-          return (
+        <div
+          className={`absolute inset-0 transition-opacity duration-500 ${
+            fade ? 'opacity-100' : 'opacity-0'
+          }`}
+        >
+          {(current.backdrop || current.poster) && (
             <img
-              key={slide.id}
-              src={src}
-              alt=""
-              aria-hidden="true"
-              loading={idx === 0 ? 'eager' : 'lazy'}
+              key={barKey}
+              src={current.backdrop || current.poster || ''}
+              alt={current.title}
+              fetchPriority="high"
               decoding="async"
-              className={`absolute inset-0 w-full h-full object-cover object-center transition-opacity duration-700 ${
-                isActive ? 'opacity-100' : 'opacity-0 pointer-events-none'
-              }`}
+              className="w-full h-full object-cover object-center hero-descale will-change-transform"
             />
-          );
-        })}
+          )}
+        </div>
 
         {/* Cinematic readability overlays */}
-        <div className="absolute inset-0 bg-gradient-to-r from-[#08090B]/95 via-[#08090B]/60 to-[#08090B]/20" />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#08090B] via-[#08090B]/35 to-transparent" />
-        <div className="absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-[#08090B]/75 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-r from-[#08090B]/95 via-[#08090B]/60 to-[#08090B]/20 pointer-events-none" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#08090B] via-[#08090B]/35 to-transparent pointer-events-none" />
+        <div className="absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-[#08090B]/75 to-transparent pointer-events-none" />
       </div>
 
       {/* Content container */}
       <div className="relative z-10 max-w-[1600px] mx-auto h-full px-4 sm:px-8 pt-24 sm:pt-28 pb-12 sm:pb-16 flex flex-col justify-end">
-        {/* Top carousel progress bars */}
+        {/* Top carousel progress bars with heroFill animation */}
         <div className="flex items-center gap-1.5 mb-6" role="tablist" aria-label="Hero slides">
           {slides.map((slide, idx) => {
             const active = idx === activeIndex;
@@ -111,18 +128,29 @@ export default function AnimeHero({ items, onPlay, onOpenDetails }: AnimeHeroPro
                 role="tab"
                 aria-selected={active}
                 aria-label={`Show ${slide.title}`}
-                onClick={() => setActiveIndex(idx)}
-                className={`h-[3px] rounded-full transition-all duration-300 ${
-                  active ? 'w-9 bg-[#F5F5F5]' : 'w-6 bg-white/25 hover:bg-white/50'
-                }`}
-              />
+                onClick={() => {
+                  if (idx !== activeIndex) goTo(idx);
+                }}
+                className="relative h-[3px] w-7 rounded-full overflow-hidden bg-white/20 hover:bg-white/35 transition-colors"
+              >
+                {active && (
+                  <span
+                    key={barKey}
+                    className="absolute inset-y-0 left-0 bg-[#F5F5F5] rounded-full"
+                    style={{
+                      animation: `heroFill ${ROTATE_INTERVAL_MS}ms linear forwards`,
+                      animationPlayState: isPaused ? 'paused' : 'running',
+                    }}
+                  />
+                )}
+              </button>
             );
           })}
         </div>
 
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8">
           {/* Left hero info */}
-          <div className="max-w-2xl">
+          <div className={`max-w-2xl transition-opacity duration-300 ${fade ? 'opacity-100' : 'opacity-0'}`}>
             <div className="flex items-center gap-2.5 mb-3">
               <span className="w-5 h-[2px] bg-[#5FCB87] rounded-full" />
               <span className="text-[11px] font-mono tracking-[0.2em] uppercase text-white/70">
@@ -211,7 +239,7 @@ export default function AnimeHero({ items, onPlay, onOpenDetails }: AnimeHeroPro
                   <button
                     key={item.id}
                     type="button"
-                    onClick={() => setActiveIndex(index)}
+                    onClick={() => goTo(index)}
                     className="w-full flex items-center gap-3 p-2 rounded-xl bg-black/50 hover:bg-black/75 border border-white/[0.09] hover:border-white/25 backdrop-blur-md transition-all text-left group"
                   >
                     <div className="w-20 h-11 rounded-lg overflow-hidden bg-[#15161B] shrink-0">

@@ -491,7 +491,7 @@ export default function AnimeDetailsModal({
               details.characters.length > 0 && (
                 <div>
                   <h3 className="text-lg font-bold text-[#F5F2ED] mb-4">Characters & Voice Cast</h3>
-                  <div className="flex gap-5 overflow-x-auto scrollbar-none pb-2">
+                  <div className="flex gap-5 overflow-x-auto hide-scrollbar pb-2">
                     {details.characters.map((char) => (
                       <div key={char.id} className="w-24 shrink-0 text-center">
                         <div className="w-20 h-20 mx-auto rounded-full overflow-hidden bg-[#15161B] border border-white/10">
@@ -529,7 +529,7 @@ export default function AnimeDetailsModal({
             {details && details.recommendations.length > 0 && (
               <div>
                 <h3 className="text-lg font-bold text-[#F5F2ED] mb-4">Recommended Anime</h3>
-                <div className="flex gap-3.5 overflow-x-auto scrollbar-none pb-2">
+                <div className="flex gap-3.5 overflow-x-auto hide-scrollbar pb-2">
                   {details.recommendations.map((rec) => (
                     <button
                       key={rec.id}
