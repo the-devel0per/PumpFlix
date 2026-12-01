@@ -4,6 +4,7 @@ import { Analytics } from '@vercel/analytics/react';
 import { SpeedInsights } from '@vercel/speed-insights/react';
 import ParentComponent from './pages/Home/ParentComponent';
 import HomePage from './pages/Home/HomePage';
+import { DetailsModalProvider } from './context/DetailsModalContext';
 
 // Route-based code splitting for fast initial bundle & FCP
 const DiscoverPage = lazy(() => import('./features/discover/DiscoverPage'));
@@ -26,33 +27,35 @@ const PageFallback = () => (
 function App() {
   return (
     <Router>
-      <Suspense fallback={<PageFallback />}>
-        <Routes>
-          {/* Dedicated full-viewport player route (no Navbar/Footer) */}
-          <Route path="/watch/:type/:id" element={<WatchPage />} />
+      <DetailsModalProvider>
+        <Suspense fallback={<PageFallback />}>
+          <Routes>
+            {/* Dedicated full-viewport player route (no Navbar/Footer) */}
+            <Route path="/watch/:type/:id" element={<WatchPage />} />
 
-          <Route element={<ParentComponent />}>
-            <Route index element={<HomePage />} />
-            <Route path="/discover" element={<DiscoverPage />} />
-            <Route path="/movies" element={<Movie />} />
-            <Route path="/movies/:genreSlug" element={<Movie />} />
-            <Route path="/movies/:genreSlug/:sortSlug" element={<Movie />} />
-            <Route path="/series" element={<Series />} />
-            <Route path="/series/:genreSlug" element={<Series />} />
-            <Route path="/series/:genreSlug/:sortSlug" element={<Series />} />
-            <Route path="/movies/watch/:slug" element={<MovieDetails />} />
-            <Route path="/series/watch/:slug" element={<TvDetails />} />
-            <Route path="/search" element={<SearchPage />} />
-            <Route path="/person/:id/:slug" element={<PersonPage />} />
-            <Route path="/studio/:kind/:id/:slug" element={<StudioPage />} />
-            <Route path="/watchlist" element={<WatchlistPage />} />
-            {/* Legacy detail URLs (auto-canonicalized in page components) */}
-            <Route path="/movie/:slug" element={<MovieDetails />} />
-            <Route path="/tv/:slug" element={<TvDetails />} />
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Route>
-        </Routes>
-      </Suspense>
+            <Route element={<ParentComponent />}>
+              <Route index element={<HomePage />} />
+              <Route path="/discover" element={<DiscoverPage />} />
+              <Route path="/movies" element={<Movie />} />
+              <Route path="/movies/:genreSlug" element={<Movie />} />
+              <Route path="/movies/:genreSlug/:sortSlug" element={<Movie />} />
+              <Route path="/series" element={<Series />} />
+              <Route path="/series/:genreSlug" element={<Series />} />
+              <Route path="/series/:genreSlug/:sortSlug" element={<Series />} />
+              <Route path="/movies/watch/:slug" element={<MovieDetails />} />
+              <Route path="/series/watch/:slug" element={<TvDetails />} />
+              <Route path="/search" element={<SearchPage />} />
+              <Route path="/person/:id/:slug" element={<PersonPage />} />
+              <Route path="/studio/:kind/:id/:slug" element={<StudioPage />} />
+              <Route path="/watchlist" element={<WatchlistPage />} />
+              {/* Legacy detail URLs (auto-canonicalized in page components) */}
+              <Route path="/movie/:slug" element={<MovieDetails />} />
+              <Route path="/tv/:slug" element={<TvDetails />} />
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Route>
+          </Routes>
+        </Suspense>
+      </DetailsModalProvider>
       <Analytics />
       <SpeedInsights />
     </Router>

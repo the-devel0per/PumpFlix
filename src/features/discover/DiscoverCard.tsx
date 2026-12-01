@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { FaPlay, FaPlus, FaCheck, FaStar } from 'react-icons/fa';
 import { DiscoverMediaItem } from './discoverTypes';
 import { useWatchlist } from '../../context/WatchlistContext';
-import { toDetailPath } from '../../pages/Home/urlUtils';
+import { useDetailsModal } from '../../context/DetailsModalContext';
 
 const POSTER_BASE = 'https://image.tmdb.org/t/p/w342';
 const SIXTY_DAYS_MS = 60 * 24 * 60 * 60 * 1000;
@@ -23,6 +23,7 @@ const isRecentRelease = (dateStr?: string): boolean => {
 function DiscoverCard({ item }: DiscoverCardProps) {
   const navigate = useNavigate();
   const { watchlistIds, toggleWatchlist, ready } = useWatchlist();
+  const { openDetails } = useDetailsModal();
 
   const type = item.media_type === 'tv' ? 'tv' : 'movie';
   const title = item.title || item.name || 'Untitled';
@@ -35,9 +36,9 @@ function DiscoverCard({ item }: DiscoverCardProps) {
   const showNewBadge = isRecentRelease(release);
   const inWatchlist = ready && watchlistIds.has(String(item.id));
 
-  const openDetails = useCallback(() => {
-    navigate(toDetailPath(type, item.id, title), { state: { from: '/discover' } });
-  }, [navigate, type, item.id, title]);
+  const openDetailsModal = useCallback(() => {
+    openDetails({ id: item.id, type });
+  }, [openDetails, type, item.id]);
 
   const handlePlay = useCallback(
     (e: React.MouseEvent) => {
@@ -67,13 +68,13 @@ function DiscoverCard({ item }: DiscoverCardProps) {
 
   return (
     <div
-      onClick={openDetails}
+      onClick={openDetailsModal}
       role="button"
       tabIndex={0}
       onKeyDown={(e) => {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
-          openDetails();
+          openDetailsModal();
         }
       }}
       className="group cursor-pointer focus:outline-none"

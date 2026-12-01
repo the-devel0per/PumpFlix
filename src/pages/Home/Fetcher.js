@@ -739,6 +739,76 @@ export const fetchStudioCatalog = async ({
   };
 };
 
+// ── Details Modal Cached Fetchers ─────────────────────────────────────────────
+const modalCoreCache = new Map();
+const modalVideosCache = new Map();
+const modalRecsCache = new Map();
+
+export const fetchModalCoreDetails = async (type, id, signal) => {
+  const mediaType = type === 'tv' ? 'tv' : 'movie';
+  const key = `${mediaType}-${id}`;
+  if (modalCoreCache.has(key)) return modalCoreCache.get(key);
+
+  const append = mediaType === 'tv' ? 'credits,content_ratings' : 'credits,release_dates';
+  const url = new URL(`${BASE_URL}/${mediaType}/${id}`);
+  url.searchParams.set('api_key', API_KEY);
+  url.searchParams.set('language', 'en-US');
+  url.searchParams.set('append_to_response', append);
+
+  const res = await fetch(url, { signal });
+  if (!res.ok) throw new Error(`Failed to load ${mediaType} details`);
+  const data = await res.json();
+  modalCoreCache.set(key, data);
+  return data;
+};
+
+export const fetchModalVideos = async (type, id, signal) => {
+  const mediaType = type === 'tv' ? 'tv' : 'movie';
+  const key = `${mediaType}-${id}`;
+  if (modalVideosCache.has(key)) return modalVideosCache.get(key);
+
+  const url = new URL(`${BASE_URL}/${mediaType}/${id}/videos`);
+  url.searchParams.set('api_key', API_KEY);
+  const res = await fetch(url, { signal });
+  if (!res.ok) return [];
+  const data = await res.json();
+  const list = (data.results || []).filter((v) => v.site === 'YouTube' && v.key);
+  modalVideosCache.set(key, list);
+  return list;
+};
+
+export const fetchModalRecommendations = async (type, id, signal) => {
+  const mediaType = type === 'tv' ? 'tv' : 'movie';
+  const key = `${mediaType}-${id}`;
+  if (modalRecsCache.has(key)) return modalRecsCache.get(key);
+
+  const recUrl = new URL(`${BASE_URL}/${mediaType}/${id}/recommendations`);
+  recUrl.searchParams.set('api_key', API_KEY);
+  recUrl.searchParams.set('language', 'en-US');
+  const res = await fetch(recUrl, { signal });
+  let list = [];
+  if (res.ok) {
+    const data = await res.json();
+    list = (data.results || []).filter((i) => i.poster_path);
+  }
+
+  if (list.length === 0) {
+    const simUrl = new URL(`${BASE_URL}/${mediaType}/${id}/similar`);
+    simUrl.searchParams.set('api_key', API_KEY);
+    simUrl.searchParams.set('language', 'en-US');
+    const simRes = await fetch(simUrl, { signal });
+    if (simRes.ok) {
+      const simData = await simRes.json();
+      list = (simData.results || []).filter((i) => i.poster_path);
+    }
+  }
+
+  const normalized = list.slice(0, 20).map((i) => ({ ...i, media_type: i.media_type || mediaType }));
+  modalRecsCache.set(key, normalized);
+  return normalized;
+};
+
+
 
 
 

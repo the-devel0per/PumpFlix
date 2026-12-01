@@ -4,6 +4,7 @@ import { toDetailPath } from './urlUtils';
 import { FaPlay, FaStar, FaPlus, FaCheck, FaFilm, FaTimes } from 'react-icons/fa';
 import { FiArrowUpRight } from 'react-icons/fi';
 import { useWatchlist } from '../../context/WatchlistContext';
+import { useDetailsModal } from '../../context/DetailsModalContext';
 
 const API_KEY = import.meta.env.VITE_TMDB_API || '05bec1b544500997841caac755545ab3';
 const BASE_URL = import.meta.env.VITE_BASE_URL || 'https://api.themoviedb.org/3';
@@ -50,6 +51,7 @@ export default function HeroBanner() {
 
   const navigate = useNavigate();
   const { watchlistIds, toggleWatchlist, ready } = useWatchlist();
+  const { openDetails } = useDetailsModal();
 
   const goTo = useCallback((idx) => {
     setFade(false);
@@ -114,7 +116,7 @@ export default function HeroBanner() {
   };
 
   const handleDetails = () => {
-    navigate(toDetailPath(isTV ? 'tv' : 'movie', item.id, title));
+    openDetails({ id: item.id, type: isTV ? 'tv' : 'movie' });
   };
 
   const handleWatchlist = () => {

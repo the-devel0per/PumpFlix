@@ -1,6 +1,5 @@
-import { useLocation, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { toDetailPath } from './urlUtils';
+import { useDetailsModal } from '../../context/DetailsModalContext';
 import HeroBanner from './HeroBanner';
 import ContinueWatchingRow from './ContinueWatchingRow';
 import PersonalizedRow from './PersonalizedRow';
@@ -9,22 +8,11 @@ import MovieCarousel from './MovieCarousel';
 import SEO from './SEO';
 
 export default function HomePage() {
-  const navigate = useNavigate();
-  const location = useLocation();
+  const { openDetails } = useDetailsModal();
 
   const handleSelect = (item, type) => {
     const mediaType = item.media_type ?? item.mediaType ?? type;
-    const pathname = toDetailPath(mediaType === 'tv' ? 'tv' : 'movie', item.id, item.title || item.name);
-
-    let search = '';
-    if (mediaType === 'tv' && item.season && item.episode) {
-      search = `?season=${item.season}&episode=${item.episode}`;
-    }
-
-    navigate(
-      { pathname, search },
-      { state: { from: location.pathname + location.search } }
-    );
+    openDetails({ id: item.id, type: mediaType === 'tv' ? 'tv' : 'movie' });
   };
 
   return (

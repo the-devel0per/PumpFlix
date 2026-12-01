@@ -98,3 +98,35 @@ export const removeFromContinueWatching = (_userUid, id) => {
     console.error('Failed to remove from continue watching', err);
   }
 };
+
+const WATCHED_STORAGE_KEY = 'pumpflix_watched';
+
+export const getWatchedMap = () => {
+  try {
+    const raw = localStorage.getItem(WATCHED_STORAGE_KEY);
+    return raw ? JSON.parse(raw) : {};
+  } catch {
+    return {};
+  }
+};
+
+export const isMarkedWatched = (id, mediaType = 'movie') => {
+  if (!id) return false;
+  const map = getWatchedMap();
+  return Boolean(map[`${mediaType}_${id}`]);
+};
+
+export const toggleWatchedStatus = (id, mediaType = 'movie') => {
+  if (!id) return false;
+  try {
+    const map = getWatchedMap();
+    const key = `${mediaType}_${id}`;
+    const next = !map[key];
+    if (next) map[key] = Date.now();
+    else delete map[key];
+    localStorage.setItem(WATCHED_STORAGE_KEY, JSON.stringify(map));
+    return next;
+  } catch {
+    return false;
+  }
+};
