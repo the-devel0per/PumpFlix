@@ -6,7 +6,7 @@ import { BiSearch, BiTv, BiMoviePlay } from 'react-icons/bi';
 const NAV_LINKS = [
   { id: 'home', label: 'Home', path: '/' },
   { id: 'anime', label: 'Anime', path: '/series/anime' },
-  { id: 'discover', label: 'Discover', path: '/movies' },
+  { id: 'discover', label: 'Discover', path: '/discover' },
   { id: 'library', label: 'Library', path: '/watchlist' },
 ];
 
@@ -31,7 +31,7 @@ export default function Navbar() {
     if (p === '/') return 'home';
     if (p.includes('/anime')) return 'anime';
     if (p.startsWith('/watchlist')) return 'library';
-    if (p.startsWith('/movies') || p.startsWith('/series') || p.startsWith('/movie/') || p.startsWith('/tv/')) return 'discover';
+    if (p.startsWith('/discover') || p.startsWith('/movies') || p.startsWith('/series') || p.startsWith('/movie/') || p.startsWith('/tv/')) return 'discover';
     return '';
   })();
 

@@ -11,6 +11,7 @@ import TvDetails from './pages/Home/TV/TvDetails';
 import WatchlistPage from './pages/Home/WatchlistPage';
 import PersonPage from './pages/Home/Person/PersonPage';
 import WatchPage from './pages/Home/WatchPage';
+import DiscoverPage from './pages/Home/DiscoverPage';
 
 function App() {
   return (
@@ -18,6 +19,7 @@ function App() {
       <Routes>
         <Route element={<ParentComponent />}>
           <Route index element={<HomePage />} />
+          <Route path="/discover" element={<DiscoverPage />} />
           <Route path="/movies" element={<Movie />} />
           <Route path="/movies/:genreSlug" element={<Movie />} />
           <Route path="/movies/:genreSlug/:sortSlug" element={<Movie />} />

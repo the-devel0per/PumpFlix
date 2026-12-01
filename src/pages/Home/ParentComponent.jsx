@@ -132,7 +132,7 @@ function ParentComponent() {
       >
         {[
           { id: 'home', icon: BiHomeAlt, label: 'Home' },
-          { id: 'movies', icon: BiMoviePlay, label: 'Discover' },
+          { id: 'discover', icon: BiMoviePlay, label: 'Discover' },
           { id: 'series', icon: BiTv, label: 'TV' },
           { id: 'watchlist', icon: BiBookmark, label: 'Library' },
           { id: 'search', icon: BiSearch, label: 'Search' },
