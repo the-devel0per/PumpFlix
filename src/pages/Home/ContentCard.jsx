@@ -1,6 +1,5 @@
 import React, { useState, memo, useCallback, useEffect, useRef } from 'react';
 import PropTypes from 'prop-types';
-import { motion } from 'framer-motion';
 import { FaPlay, FaStar, FaPlus, FaCheck, FaTrash, FaVolumeMute, FaVolumeUp } from 'react-icons/fa';
 import { useWatchlist } from '../../context/WatchlistContext';
 
@@ -130,11 +129,8 @@ const ContentCard = memo(({
   }, [showTrailer, mediaId, mediaType, trailerKey, trailerError]);
 
   return (
-    <motion.div
-      whileHover={{ scale: 1.05, y: -4 }}
-      whileTap={{ scale: 0.95 }}
-      transition={{ type: 'spring', stiffness: 300, damping: 20 }}
-      className={`group relative w-full cursor-pointer transition-shadow duration-200 ${showTrailer ? 'z-50' : 'z-10'} ${className}`}
+    <div
+      className={`group relative w-full cursor-pointer ${showTrailer ? 'z-50' : 'z-10'} ${className}`}
       onClick={onClick}
       role="button"
       tabIndex={0}
@@ -143,10 +139,10 @@ const ContentCard = memo(({
       onMouseLeave={handleMouseLeave}
       aria-label={`${title}${year ? ` (${year})` : ''}`}
     >
-      {/* ── ACTUAL CARD WITH CLIPPING ── */}
-      <div className="w-full h-full rounded-xl overflow-hidden ring-1 ring-white/5 group-hover:ring-white/20 group-hover:shadow-2xl group-hover:shadow-black/60 relative flex flex-col z-20 bg-[#0d1117]">
+      {/* ── ACTUAL CARD WITH CLIPPING (outer card NEVER scales) ── */}
+      <div className="w-full h-full rounded-xl overflow-hidden border border-white/[0.08] group-hover:border-white/20 relative flex flex-col z-20 bg-[#111216] transition-colors duration-200">
         {/* Poster */}
-        <div className="relative w-full aspect-[2/3] bg-[#111827]">
+        <div className="relative w-full aspect-[2/3] bg-[#191A1F] overflow-hidden">
           {/* Skeleton */}
           {!imageLoaded && !imageError && (
             <div className="absolute inset-0 animate-pulse bg-gradient-to-b from-white/5 to-white/[0.02]" />
@@ -156,8 +152,9 @@ const ContentCard = memo(({
             src={src}
             alt={title}
             loading="lazy"
-            className={`w-full h-full object-cover transition-all duration-700 ease-out ${
-              imageLoaded ? 'opacity-100 blur-0 scale-100' : 'opacity-0 blur-md scale-105'
+            decoding="async"
+            className={`w-full h-full object-cover transition-transform duration-[380ms] ease-out group-hover:scale-[1.04] ${
+              imageLoaded ? 'opacity-100' : 'opacity-0'
             }`}
             onLoad={() => setImageLoaded(true)}
             onError={() => { setImageError(true); setImageLoaded(true); }}
@@ -318,7 +315,7 @@ const ContentCard = memo(({
           </div>
         </div>
       )}
-    </motion.div>
+    </div>
   );
 });
 
