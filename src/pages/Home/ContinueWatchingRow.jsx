@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import PropTypes from 'prop-types';
+import { useNavigate } from 'react-router-dom';
 import { BiChevronLeft, BiChevronRight } from 'react-icons/bi';
 import { getContinueWatchingItems } from '../../utils/continueWatching';
 import ContentMetadata from '../../components/ContentMetadata';
@@ -8,6 +9,7 @@ const BACKDROP_BASE = 'https://image.tmdb.org/t/p/w780';
 const POSTER_BASE = 'https://image.tmdb.org/t/p/w500';
 
 export default function ContinueWatchingRow({ onSelect }) {
+  const navigate = useNavigate();
   const [items, setItems] = useState(getContinueWatchingItems);
   const rowRef = useRef(null);
   const dragRef = useRef({ active: false, startX: 0, scrollLeft: 0, moved: false });
@@ -122,7 +124,13 @@ export default function ContinueWatchingRow({ onSelect }) {
               key={`${item.mediaType}-${item.id}`}
               onClick={() => {
                 if (suppressClickRef.current) return;
-                onSelect(item, item.mediaType);
+                const type = item.mediaType === 'tv' || item.isTv ? 'tv' : item.mediaType === 'anime' || item.isAnime ? 'anime' : 'movie';
+                const params = new URLSearchParams();
+                if (type === 'tv' && item.season) params.set('season', String(item.season));
+                if (type === 'tv' && item.episode) params.set('episode', String(item.episode));
+                if (item.currentTime > 5 && !item.completed) params.set('t', String(Math.floor(item.currentTime)));
+                const qs = params.toString();
+                navigate(`/watch/${type}/${item.id}${qs ? `?${qs}` : ''}`, { state: { from: '/' } });
               }}
               role="button"
               tabIndex={0}

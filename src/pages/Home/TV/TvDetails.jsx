@@ -603,6 +603,20 @@ const TvDetails = ({ tvId: tvIdProp }) => {
                 season={playingSeason}
                 episode={playingEpisode}
                 title={tv.name}
+                metadata={{
+                  id: tv.id,
+                  title: tv.name,
+                  poster_path: tv.poster_path,
+                  backdrop_path: tv.backdrop_path,
+                  vote_average: tv.vote_average,
+                  first_air_date: tv.first_air_date,
+                }}
+                onBack={handleBack}
+                onEpisodeChanged={({ season: nextS, episode: nextE }) => {
+                  setViewingSeason(nextS);
+                  setPlayingSeason(nextS);
+                  setPlayingEpisode(nextE);
+                }}
                 key={`${tvId}-${playingSeason}-${playingEpisode}`}
               />
             ) : (

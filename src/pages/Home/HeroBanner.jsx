@@ -108,6 +108,12 @@ export default function HeroBanner() {
   const rankLabel = String(active + 1).padStart(2, '0');
 
   const handlePlay = () => {
+    const type = isTV ? 'tv' : 'movie';
+    const search = isTV ? '?season=1&episode=1' : '';
+    navigate(`/watch/${type}/${item.id}${search}`, { state: { from: '/' } });
+  };
+
+  const handleDetails = () => {
     navigate(toDetailPath(isTV ? 'tv' : 'movie', item.id, title));
   };
 
@@ -220,7 +226,7 @@ export default function HeroBanner() {
             </button>
 
             <button
-              onClick={handlePlay}
+              onClick={handleDetails}
               className="flex items-center gap-1.5 bg-white/[0.08] hover:bg-white/[0.14] border border-white/[0.12] text-[#F5F5F5] font-semibold px-5 py-2.5 rounded-full text-sm transition-colors duration-200 backdrop-blur-md"
             >
               <span>Details</span>

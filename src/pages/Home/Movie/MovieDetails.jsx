@@ -352,7 +352,20 @@ const MovieDetails = ({ movieId: movieIdProp }) => {
           <div className="absolute -inset-1 bg-gradient-to-r from-[#55f992]/30 to-[#2bd6e7]/30 blur-2xl opacity-50 z-0 rounded-2xl md:rounded-[2rem]"></div>
           
           <div className="relative z-10 bg-[#0f1117]/80 backdrop-blur-xl border border-white/5 rounded-2xl md:rounded-[2rem] p-2 md:p-4 shadow-2xl mb-6 ring-1 ring-white/5">
-            <MemoizedVideoPlayer key={movieId} movieId={movieId} title={movie.title} />
+            <MemoizedVideoPlayer
+              key={movieId}
+              movieId={movieId}
+              title={movie.title}
+              metadata={{
+                id: movie.id,
+                title: movie.title,
+                poster_path: movie.poster_path,
+                backdrop_path: movie.backdrop_path,
+                vote_average: movie.vote_average,
+                release_date: movie.release_date,
+              }}
+              onBack={handleBack}
+            />
           </div>
         </div>
 

@@ -1,5 +1,6 @@
 import { memo, useCallback } from 'react';
 import PropTypes from 'prop-types';
+import { useNavigate } from 'react-router-dom';
 import { FaPlay, FaPlus, FaCheck } from 'react-icons/fa';
 import { useWatchlist } from '../context/WatchlistContext';
 import ContentMetadata from './ContentMetadata';
@@ -8,6 +9,7 @@ const BACKDROP_BASE = 'https://image.tmdb.org/t/p/w780';
 const POSTER_BASE = 'https://image.tmdb.org/t/p/w500';
 
 function MovieCard({ item, mediaType, badgeText, matchPercent, onClick }) {
+  const navigate = useNavigate();
   const { watchlistIds, toggleWatchlist, ready } = useWatchlist();
 
   const id = item.id ?? item.mediaId;
@@ -88,9 +90,20 @@ function MovieCard({ item, mediaType, badgeText, matchPercent, onClick }) {
           >
             {inWatchlist ? <FaCheck className="text-[10px]" /> : <FaPlus className="text-[10px]" />}
           </button>
-          <span className="w-8 h-8 rounded-full bg-[#F5F5F5] text-[#15161B] flex items-center justify-center">
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              if (!id) return;
+              const watchType = type === 'tv' ? 'tv' : 'movie';
+              const search = watchType === 'tv' ? '?season=1&episode=1' : '';
+              navigate(`/watch/${watchType}/${id}${search}`, { state: { from: '/' } });
+            }}
+            title="Play Now"
+            className="w-8 h-8 rounded-full bg-[#F5F5F5] hover:bg-[#84EFAB] text-[#15161B] flex items-center justify-center transition-colors"
+          >
             <FaPlay className="text-[10px] ml-0.5" />
-          </span>
+          </button>
         </div>
       </div>
 
