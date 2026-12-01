@@ -144,15 +144,17 @@ export default function MovieAboutTab({ details, type, onNavigateClose }: MovieA
         </div>
       )}
 
-      {/* Metadata Grid */}
+      {/* Metadata Grid — clean 2-column layout */}
       {metaItems.length > 0 && (
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4 pt-2 border-t border-white/[0.06]">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-10 gap-y-4 pt-4 border-t border-white/[0.06]">
           {metaItems.map((m) => (
-            <div key={m.label}>
-              <div className="text-[11px] font-bold tracking-[0.15em] uppercase text-[#92939A]">
+            <div key={m.label} className="flex items-baseline justify-between gap-4 border-b border-white/[0.04] pb-2.5">
+              <span className="text-[11px] font-bold tracking-[0.14em] uppercase text-[#92939A]">
                 {m.label}
-              </div>
-              <div className="text-sm font-semibold text-[#F5F5F5] mt-1">{m.value}</div>
+              </span>
+              <span className="text-xs sm:text-sm font-semibold text-[#F5F5F5] text-right">
+                {m.value}
+              </span>
             </div>
           ))}
         </div>

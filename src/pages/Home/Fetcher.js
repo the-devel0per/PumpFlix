@@ -749,11 +749,12 @@ export const fetchModalCoreDetails = async (type, id, signal) => {
   const key = `${mediaType}-${id}`;
   if (modalCoreCache.has(key)) return modalCoreCache.get(key);
 
-  const append = mediaType === 'tv' ? 'credits,content_ratings' : 'credits,release_dates';
+  const append = mediaType === 'tv' ? 'credits,content_ratings,images' : 'credits,release_dates,images';
   const url = new URL(`${BASE_URL}/${mediaType}/${id}`);
   url.searchParams.set('api_key', API_KEY);
   url.searchParams.set('language', 'en-US');
   url.searchParams.set('append_to_response', append);
+  url.searchParams.set('include_image_language', 'en,null');
 
   const res = await fetch(url, { signal });
   if (!res.ok) throw new Error(`Failed to load ${mediaType} details`);

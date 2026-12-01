@@ -15,6 +15,8 @@ import MovieCastTab from './MovieCastTab';
 import MovieRecommendationsTab from './MovieRecommendationsTab';
 import MovieTrailersSection from './MovieTrailersSection';
 
+const BACKDROP_BASE = 'https://image.tmdb.org/t/p/w1280';
+
 interface MovieDetailsModalProps {
   id: string;
   type: 'movie' | 'tv';
@@ -146,15 +148,17 @@ export default function MovieDetailsModal({
         onClick={(e) => e.stopPropagation()}
         className="relative w-full h-[100dvh] md:h-auto md:max-h-[90vh] md:max-w-[1220px] bg-[#0D0E12] md:rounded-3xl md:border md:border-white/[0.09] shadow-2xl overflow-y-auto custom-scrollbar flex flex-col"
       >
-        {/* Fixed / Sticky Top-Right Close Button */}
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Close modal"
-          className="sticky top-4 self-end mr-4 mt-4 -mb-12 z-30 w-9 h-9 rounded-full bg-[#191A1F]/90 hover:bg-[#5FCB87] text-[#F5F5F5] hover:text-[#08090B] border border-white/15 flex items-center justify-center transition-colors backdrop-blur-md shrink-0"
-        >
-          <FaTimes className="text-xs" />
-        </button>
+        {/* Sticky Top-Right Close Button (zero layout height) */}
+        <div className="sticky top-0 z-30 h-0 flex justify-end pointer-events-none">
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close modal"
+            className="pointer-events-auto mr-4 mt-4 w-9 h-9 rounded-full bg-[#191A1F]/90 hover:bg-[#5FCB87] text-[#F5F5F5] hover:text-[#08090B] border border-white/15 flex items-center justify-center transition-colors backdrop-blur-md shrink-0"
+          >
+            <FaTimes className="text-xs" />
+          </button>
+        </div>
 
         {loading ? (
           <div className="min-h-[460px] flex items-center justify-center">
@@ -173,28 +177,46 @@ export default function MovieDetailsModal({
           </div>
         ) : (
           <>
-            <MovieDetailsHero details={details} type={type} />
-
-            <div className="px-5 sm:px-10 pb-10 space-y-6">
-              <MovieDetailsActions
-                onPlay={handlePlay}
-                inWatchlist={inWatchlist}
-                onToggleWatchlist={handleToggleWatchlist}
-                watched={watched}
-                onToggleWatched={handleToggleWatched}
-                hasTrailer={Boolean(mainTrailer)}
-                onPlayTrailer={() => mainTrailer && setActiveTrailerKey(mainTrailer.key)}
-                onShare={handleShare}
-                onExpand={handleExpand}
-              />
-
-              {/* Complete Overview (untruncated) */}
-              {details.overview && (
-                <p className="text-[#F5F5F5]/85 text-sm sm:text-[15px] leading-relaxed max-w-4xl">
-                  {details.overview}
-                </p>
+            {/* Unified Cinematic Hero Section spanning Backdrop -> Title -> Actions -> Synopsis */}
+            <div className="relative min-h-[380px] sm:min-h-[430px] pt-14 sm:pt-16 pb-8 px-5 sm:px-10 flex flex-col justify-end overflow-hidden">
+              {details.backdrop_path && (
+                <img
+                  src={`${BACKDROP_BASE}${details.backdrop_path}`}
+                  alt={title}
+                  fetchPriority="high"
+                  decoding="async"
+                  className="absolute inset-0 w-full h-full object-cover object-top opacity-55"
+                />
               )}
 
+              {/* Gradients blending smoothly into #0D0E12 */}
+              <div className="absolute inset-0 bg-gradient-to-t from-[#0D0E12] via-[#0D0E12]/65 to-[#0D0E12]/30 pointer-events-none" />
+              <div className="absolute inset-0 bg-gradient-to-r from-[#0D0E12]/95 via-[#0D0E12]/55 to-transparent pointer-events-none" />
+
+              <div className="relative z-10 space-y-6">
+                <MovieDetailsHero details={details} type={type} />
+
+                <MovieDetailsActions
+                  onPlay={handlePlay}
+                  inWatchlist={inWatchlist}
+                  onToggleWatchlist={handleToggleWatchlist}
+                  watched={watched}
+                  onToggleWatched={handleToggleWatched}
+                  hasTrailer={Boolean(mainTrailer)}
+                  onPlayTrailer={() => mainTrailer && setActiveTrailerKey(mainTrailer.key)}
+                  onShare={handleShare}
+                  onExpand={handleExpand}
+                />
+
+                {details.overview && (
+                  <p className="text-[#F5F5F5]/85 text-sm sm:text-[15px] leading-relaxed max-w-3xl">
+                    {details.overview}
+                  </p>
+                )}
+              </div>
+            </div>
+
+            <div className="px-5 sm:px-10 pb-10 space-y-6">
               {/* Tab Navigation */}
               <div className="border-b border-white/[0.08] flex items-center gap-6 pt-2">
                 {[
