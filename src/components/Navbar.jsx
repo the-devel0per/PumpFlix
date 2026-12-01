@@ -1,7 +1,7 @@
 import React, { useEffect } from 'react';
 import PropTypes from 'prop-types';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { BiSearch, BiTv, BiMoviePlay } from 'react-icons/bi';
+import { BiSearch } from 'react-icons/bi';
 
 const NAV_LINKS = [
   { id: 'home', label: 'Home', path: '/' },
@@ -84,7 +84,7 @@ export default function Navbar() {
           })}
         </nav>
 
-        {/* Right: Search & Compact Utility Buttons */}
+        {/* Right: Search */}
         <div className="pointer-events-auto flex items-center gap-2">
           <button
             onClick={() => navigate('/search')}
@@ -105,22 +105,6 @@ export default function Navbar() {
             >
               Ctrl K
             </kbd>
-          </button>
-
-          <button
-            onClick={() => navigate('/movies')}
-            title="Movies"
-            className="hidden sm:flex items-center justify-center w-9 h-9 rounded-full bg-[#15161B]/80 backdrop-blur-xl border border-white/[0.08] hover:border-[#5FCB87]/40 text-[#969696] hover:text-[#5FCB87] transition-colors shadow-lg shadow-black/30"
-          >
-            <BiMoviePlay className="text-base" />
-          </button>
-
-          <button
-            onClick={() => navigate('/series')}
-            title="TV Shows"
-            className="hidden sm:flex items-center justify-center w-9 h-9 rounded-full bg-[#15161B]/80 backdrop-blur-xl border border-white/[0.08] hover:border-[#5FCB87]/40 text-[#969696] hover:text-[#5FCB87] transition-colors shadow-lg shadow-black/30"
-          >
-            <BiTv className="text-base" />
           </button>
         </div>
       </div>
