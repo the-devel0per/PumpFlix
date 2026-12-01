@@ -190,93 +190,14 @@ function CineLitePlayer({
   const year = (metadata?.release_date || metadata?.first_air_date)?.slice(0, 4);
 
   // ── True Full-Viewport Mode (used by WatchPage /watch/:type/:id) ──────────
+  // CineLite renders its own internal top bar (Back, Title, Year/Episode, Quality, Cast)
+  // and bottom playback controls, so we do NOT render a duplicate host header over it.
   if (fullScreen) {
     return (
       <div
         ref={containerRef}
-        onMouseMove={bumpControls}
-        onTouchStart={bumpControls}
         className="relative w-screen h-[100dvh] bg-black overflow-hidden select-none"
       >
-        {/* Minimal Floating Top Controls (never blocks iframe interior clicks) */}
-        <div
-          className={`pointer-events-none fixed top-0 inset-x-0 z-30 px-4 sm:px-6 pt-4 pb-10 bg-gradient-to-b from-black/80 via-black/35 to-transparent flex items-start justify-between gap-3 transition-opacity duration-300 ${
-            controlsVisible || isLoading || hasError ? 'opacity-100' : 'opacity-0'
-          }`}
-        >
-          {/* Top-Left: Circular Back + Title + Year / Episode */}
-          <div className="pointer-events-auto flex items-center gap-3 min-w-0">
-            {onBack && (
-              <button
-                type="button"
-                onClick={onBack}
-                aria-label="Go Back"
-                className="w-10 h-10 rounded-full bg-black/60 hover:bg-[#5FCB87] text-[#F5F5F5] hover:text-[#08090B] border border-white/15 flex items-center justify-center transition-colors backdrop-blur-md shrink-0"
-              >
-                <FaArrowLeft className="text-xs" />
-              </button>
-            )}
-            <div className="min-w-0">
-              {title && (
-                <h1 className="text-sm sm:text-base font-bold text-[#F5F5F5] truncate drop-shadow">
-                  {title}
-                </h1>
-              )}
-              <div className="flex items-center gap-2 text-[11px] text-[#92939A]">
-                {contentType === 'tv' && season && episode ? (
-                  <span className="text-[#5FCB87] font-semibold">
-                    Season {season} · Episode {episode}
-                  </span>
-                ) : year ? (
-                  <span>{year}</span>
-                ) : null}
-                {resolvedStartTime > 5 && !forceReset && (
-                  <>
-                    <span className="text-white/25">·</span>
-                    <button
-                      type="button"
-                      onClick={handleStartFromBeginning}
-                      className="text-[#F5F5F5]/80 hover:text-[#5FCB87] underline underline-offset-2 transition-colors"
-                    >
-                      Restart (Resumed {formatTimestamp(resolvedStartTime)})
-                    </button>
-                  </>
-                )}
-              </div>
-            </div>
-          </div>
-
-          {/* Top-Right: Stream status, Quality selector, Fullscreen */}
-          <div className="pointer-events-auto flex items-center gap-2 shrink-0">
-            <span className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/60 border border-white/15 text-[11px] font-semibold text-[#F5F5F5] backdrop-blur-md">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#5FCB87]" />
-              CineLite
-            </span>
-
-            <select
-              aria-label="Playback quality"
-              value={quality}
-              onChange={(e) => handleQualityChange(e.target.value as CineLiteQuality)}
-              className="bg-black/60 hover:bg-black/80 border border-white/15 focus:border-[#5FCB87] text-[#F5F5F5] text-[11px] font-bold uppercase px-3 py-1.5 rounded-full focus:outline-none backdrop-blur-md cursor-pointer"
-            >
-              {SUPPORTED_QUALITIES.map((q) => (
-                <option key={q} value={q} className="bg-[#111216] text-[#F5F5F5]">
-                  {q.toUpperCase()}
-                </option>
-              ))}
-            </select>
-
-            <button
-              type="button"
-              onClick={toggleBrowserFullscreen}
-              aria-label={isDocFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
-              className="w-9 h-9 rounded-full bg-black/60 hover:bg-white/15 border border-white/15 text-[#F5F5F5] flex items-center justify-center transition-colors backdrop-blur-md"
-            >
-              {isDocFullscreen ? <FaCompress className="text-xs" /> : <FaExpand className="text-xs" />}
-            </button>
-          </div>
-        </div>
-
         {/* Full-bleed Loading Experience (no bordered box) */}
         {isLoading && !hasError && (
           <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-black pointer-events-none">
