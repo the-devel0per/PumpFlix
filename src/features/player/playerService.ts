@@ -7,7 +7,7 @@ import {
 } from './playerTypes';
 import { saveToContinueWatching } from '../../utils/continueWatching';
 
-export const CINELITE_ORIGIN = 'https://embed.cinelite.xyz';
+export const CINELITE_ORIGIN = 'https://embed.cinelite.st';
 export const DEFAULT_ACCENT_COLOR = '5FCB87';
 export const DEFAULT_QUALITY: CineLiteQuality = 'auto';
 export const SUPPORTED_QUALITIES: CineLiteQuality[] = ['auto', '4k', '1080p', '720p', '480p'];

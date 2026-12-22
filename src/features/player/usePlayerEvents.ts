@@ -71,7 +71,7 @@ export function usePlayerEvents({
     };
 
     const handleMessage = (event: MessageEvent) => {
-      // Strictly reject any message not originating from embed.cinelite.xyz
+      // Strictly reject any message not originating from embed.cinelite.st
       if (!isValidCineLiteOrigin(event.origin)) return;
 
       const data = event.data;
