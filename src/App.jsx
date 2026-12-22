@@ -18,6 +18,7 @@ const WatchPage = lazy(() => import('./pages/Home/WatchPage'));
 const PersonPage = lazy(() => import('./pages/Home/Person/PersonPage'));
 const StudioPage = lazy(() => import('./pages/Home/StudioPage'));
 const WatchlistPage = lazy(() => import('./pages/Home/WatchlistPage'));
+const LegalPage = lazy(() => import('./pages/LegalPage'));
 
 const PageFallback = () => (
   <div className="min-h-screen bg-[#08090B] flex items-center justify-center">
@@ -51,6 +52,8 @@ function App() {
               <Route path="/person/:id/:slug" element={<PersonPage />} />
               <Route path="/studio/:kind/:id/:slug" element={<StudioPage />} />
               <Route path="/watchlist" element={<WatchlistPage />} />
+              <Route path="/privacy" element={<LegalPage mode="privacy" />} />
+              <Route path="/terms" element={<LegalPage mode="terms" />} />
               {/* Legacy detail URLs (auto-canonicalized in page components) */}
               <Route path="/movie/:slug" element={<MovieDetails />} />
               <Route path="/tv/:slug" element={<TvDetails />} />

@@ -1,4 +1,4 @@
-const API_KEY = import.meta.env.VITE_TMDB_API || '05bec1b544500997841caac755545ab3';
+const API_KEY = import.meta.env.VITE_TMDB_API || '';
 const BASE_URL = import.meta.env.VITE_BASE_URL || 'https://api.themoviedb.org/3';
 
 /**
