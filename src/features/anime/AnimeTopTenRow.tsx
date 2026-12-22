@@ -110,7 +110,7 @@ export default function AnimeTopTenRow({ items, loading = false, onSelect }: Ani
         onMouseDown={onMouseDown}
         onMouseMove={onMouseMove}
         onMouseLeave={endDrag}
-        className={`flex items-end gap-5 sm:gap-7 overflow-x-auto hide-scrollbar px-6 sm:px-10 py-3 select-none ${
+        className={`flex items-end gap-5 sm:gap-7 overflow-x-auto overflow-y-hidden hide-scrollbar px-6 sm:px-10 pt-3 pb-4 select-none ${
           isDragging ? 'cursor-grabbing' : 'cursor-grab'
         }`}
       >

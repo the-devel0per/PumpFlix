@@ -103,19 +103,20 @@ export default function ContinueWatchingRow({ onSelect }) {
         onMouseDown={onMouseDown}
         onMouseMove={onMouseMove}
         onMouseLeave={endDrag}
-        className={`flex gap-4 overflow-x-auto hide-scrollbar px-6 sm:px-10 select-none ${
+        className={`flex gap-4 overflow-x-auto overflow-y-hidden hide-scrollbar px-6 sm:px-10 select-none ${
           isDragging ? 'cursor-grabbing' : 'cursor-grab'
         }`}
       >
         {items.map((item) => {
-          const img = item.backdrop_path
-            ? `${BACKDROP_BASE}${item.backdrop_path}`
-            : item.poster_path
-              ? `${POSTER_BASE}${item.poster_path}`
-              : '/placeholder.svg';
+          const resolveImg = (path, base) =>
+            path ? (path.startsWith('http') ? path : `${base}${path}`) : null;
+          const img =
+            resolveImg(item.backdrop_path, BACKDROP_BASE) ||
+            resolveImg(item.poster_path, POSTER_BASE) ||
+            '/placeholder.svg';
           const progress = item.progress ?? (item.mediaType === 'tv' ? 42 : 32);
           const year = item.release_date ? item.release_date.slice(0, 4) : null;
-          const resumeLabel = item.mediaType === 'tv' && item.season && item.episode
+          const resumeLabel = (item.mediaType === 'tv' || item.mediaType === 'anime') && item.season && item.episode
             ? `S${item.season} E${item.episode} · Resume`
             : 'Resume';
 
@@ -127,7 +128,7 @@ export default function ContinueWatchingRow({ onSelect }) {
                 const type = item.mediaType === 'tv' || item.isTv ? 'tv' : item.mediaType === 'anime' || item.isAnime ? 'anime' : 'movie';
                 const params = new URLSearchParams();
                 if (type === 'tv' && item.season) params.set('season', String(item.season));
-                if (type === 'tv' && item.episode) params.set('episode', String(item.episode));
+                if ((type === 'tv' || type === 'anime') && item.episode) params.set('episode', String(item.episode));
                 if (item.currentTime > 5 && !item.completed) params.set('t', String(Math.floor(item.currentTime)));
                 const qs = params.toString();
                 navigate(`/watch/${type}/${item.id}${qs ? `?${qs}` : ''}`, { state: { from: '/' } });

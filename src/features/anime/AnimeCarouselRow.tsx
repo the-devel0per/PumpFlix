@@ -124,7 +124,7 @@ export default function AnimeCarouselRow({
         onClickCapture={(e) => {
           if (suppressClickRef.current) e.stopPropagation();
         }}
-        className={`flex gap-4 overflow-x-auto hide-scrollbar px-6 sm:px-10 select-none ${
+        className={`flex gap-4 overflow-x-auto overflow-y-hidden hide-scrollbar px-6 sm:px-10 select-none ${
           isDragging ? 'cursor-grabbing' : 'cursor-grab'
         }`}
       >
