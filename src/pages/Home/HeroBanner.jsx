@@ -7,7 +7,7 @@ import { useWatchlist } from '../../context/WatchlistContext';
 import { useDetailsModal } from '../../context/DetailsModalContext';
 import { fetchTmdbCached, getCachedTmdbSync } from '../../utils/tmdbCache';
 
-const API_KEY = import.meta.env.VITE_TMDB_API || '';
+const API_KEY = import.meta.env.VITE_TMDB_API || '05bec1b544500997841caac755545ab3';
 const BASE_URL = import.meta.env.VITE_BASE_URL || 'https://api.themoviedb.org/3';
 const BACKDROP = 'https://image.tmdb.org/t/p/w1280';
 const THUMB = 'https://image.tmdb.org/t/p/w300';

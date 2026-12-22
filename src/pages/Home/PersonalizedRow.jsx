@@ -5,7 +5,7 @@ import MovieCard from '../../components/MovieCard';
 import { useWatchlist } from '../../context/WatchlistContext';
 import { getContinueWatchingItems } from '../../utils/continueWatching';
 
-const API_KEY = import.meta.env.VITE_TMDB_API || '';
+const API_KEY = import.meta.env.VITE_TMDB_API || '05bec1b544500997841caac755545ab3';
 const BASE_URL = import.meta.env.VITE_BASE_URL || 'https://api.themoviedb.org/3';
 
 async function fetchRecsForItem(mediaType, mediaId, count = 8) {
